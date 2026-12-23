@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
-import { FiCalendar } from 'react-icons/fi';
+import { FiMail } from 'react-icons/fi';
 import { FaInstagram } from 'react-icons/fa';
 import siteConfig from '../data/siteConfig';
 
@@ -10,11 +10,11 @@ const Contact = () => {
 
   const contactItems = [
     {
-      icon: FiCalendar,
-      label: "Bookings",
-      value: "Shoots and collaborations",
-      href: "#booking",
-      buttonText: "Request a shoot",
+      icon: FiMail,
+      label: "Email",
+      value: siteConfig.contact.email,
+      href: `mailto:${siteConfig.contact.email}`,
+      buttonText: "Send Email",
       buttonClass: "btn-secondary",
       iconColor: "text-gold-500",
       bgColor: "bg-gold-400/10"

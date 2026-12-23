@@ -5,6 +5,7 @@ export const siteConfig = {
   subheading: "Showcasing the soul of South Indian fashion with grace, authenticity, and timeless style.",
 
   contact: {
+    email: "sivaprabavathi07@gmail.com",
     instagram: "https://www.instagram.com/the.southindianmodel",
     youtube: "https://youtube.com/@prabavathimodel",
     instagramHandle: "@the.southindianmodel"
