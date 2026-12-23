@@ -1,148 +1,64 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiMenu, FiX } from 'react-icons/fi';
+import { useEffect, useState } from 'react';
+import { FiMenu, FiArrowUpRight, FiArrowUp } from 'react-icons/fi';
+import { FaWhatsapp } from 'react-icons/fa';
 import siteConfig from '../data/siteConfig';
+import Overlay from './Overlay';
 
-const navItems = [
-  { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About' },
-  { id: 'portfolio', label: 'Portfolio' },
-  { id: 'reels', label: 'Reels' },
-  { id: 'services', label: 'Services' },
-  { id: 'booking', label: 'Booking' },
-  { id: 'testimonials', label: 'Testimonials' },
-  { id: 'contact', label: 'Contact' }
-];
+const sections = ['Home', 'About', 'Portfolio', 'Reels', 'Services', 'Testimonials', 'Contact'];
 
-const Navbar = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState('home');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+export default function Navbar() {
+  const [active, setActive] = useState('home');
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-
-      const sections = navItems.map(item => item.id);
-      const current = sections.find(id => {
-        const element = document.getElementById(id);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          return rect.top <= 100 && rect.bottom >= 100;
+    let observer;
+    function observeSections() {
+      observer?.disconnect();
+      // Track a narrow band just below the fixed header.
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActive(entry.target.id);
         }
-        return false;
-      });
-      if (current) setActiveSection(current);
+      }, { rootMargin: '-100px 0px ' + (102 - window.innerHeight) + 'px 0px' });
+      document.querySelectorAll('main section[id]').forEach(section => observer.observe(section));
+    }
+    observeSections();
+    window.addEventListener('resize', observeSections);
+    const onScroll = () => setScrolled(window.scrollY > 48);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', observeSections);
+      window.removeEventListener('scroll', onScroll);
     };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToSection = (id) => {
-    setMobileMenuOpen(false);
-    setTimeout(() => {
-      const element = document.getElementById(id);
-      if (element) {
-        const offset = 80;
-        const elementPosition = element.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - offset;
-        window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-      }
-    }, 300);
-  };
+  const links = sections.map(label => (
+    <a href={'#' + label.toLowerCase()} key={label} onClick={() => setOpen(false)}
+      aria-current={active === label.toLowerCase() ? 'location' : undefined}>{label}</a>
+  ));
 
-  return (
-    <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        isScrolled
-          ? 'bg-maroon-950/75 backdrop-blur-md shadow-lg py-3 border-b border-gold-400/10'
-          : 'bg-transparent py-4 md:py-6'
-      }`}
-    >
-      <div className="container-padding max-w-7xl mx-auto">
-        <div className="flex items-center justify-between">
-          {/* Logo */}
-          <motion.button
-            onClick={() => scrollToSection('home')}
-            className="flex flex-col items-start"
-            whileHover={{ scale: 1.02 }}
-          >
-            <span className="font-display text-xl md:text-2xl font-semibold text-white transition-colors">
-              {siteConfig.name}
-            </span>
-            <span className="text-xs tracking-widest uppercase text-gold-400 transition-colors">
-              {siteConfig.title}
-            </span>
-          </motion.button>
-
-          {/* Desktop Menu */}
-          <div className="hidden md:flex items-center space-x-8">
-            {navItems.map((item) => (
-              <motion.button
-                key={item.id}
-                onClick={() => scrollToSection(item.id)}
-                className={`relative text-sm font-medium tracking-wide transition-colors cursor-pointer ${
-                  activeSection === item.id
-                    ? 'text-gold-400'
-                    : 'text-white/90 hover:text-gold-400'
-                }`}
-                whileHover={{ y: -2 }}
-              >
-                {item.label}
-                {activeSection === item.id && (
-                  <motion.span
-                    layoutId="activeNav"
-                    className="absolute -bottom-2 left-0 right-0 h-0.5 bg-gold-400"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                  />
-                )}
-              </motion.button>
-            ))}
-          </div>
-
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 transition-colors text-white cursor-pointer"
-          >
-            {mobileMenuOpen ? <FiX size={24} /> : <FiMenu size={24} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-maroon-950/95 backdrop-blur-md border-t border-gold-400/20"
-          >
-            <div className="container-padding py-6 space-y-4">
-              {navItems.map((item) => (
-                <motion.button
-                  key={item.id}
-                  onClick={() => scrollToSection(item.id)}
-                  className={`block w-full text-left py-2 font-medium transition-colors cursor-pointer ${
-                    activeSection === item.id
-                      ? 'text-gold-400'
-                      : 'text-white/80 hover:text-gold-400'
-                  }`}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  {item.label}
-                </motion.button>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.nav>
-  );
-};
-
-export default Navbar;
+  return <>
+    <nav className={'masthead ' + (scrolled ? 'solid' : '')}>
+      <a href="#home" className="brand">
+        <svg viewBox="0 0 60 46" width="44" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <path d="M30 39Q10 22 30 3Q50 22 30 39ZM30 39Q10 38 7 12Q26 17 30 39Q34 17 53 12Q50 38 30 39ZM30 39Q9 48 1 24L11 27M30 39Q51 48 59 24L49 27"/>
+          <path fill="currentColor" d="M30 17L32 23L30 29L28 23Z"/>
+        </svg>
+        {siteConfig.name}
+      </a>
+      <div className="nav-links">{links}</div>
+      <a className="book-link" href="#booking">Book Now <FiArrowUpRight /></a>
+      <button className="lg:hidden p-2" aria-label="Open navigation" onClick={() => setOpen(true)}><FiMenu size={24}/></button>
+    </nav>
+    {open && <Overlay title="Navigation" onClose={() => setOpen(false)}>
+      <nav className="menu-links">{links}<a href="#booking" onClick={() => setOpen(false)}>Book Now</a></nav>
+    </Overlay>}
+    {scrolled && active !== 'home' && <div className="floating">
+      <a className="circle" href={'https://wa.me/' + siteConfig.contact.whatsapp.replace(/\D/g, '')} aria-label="Chat on WhatsApp" target="_blank" rel="noreferrer"><FaWhatsapp size={22}/></a>
+      <a className="circle" href="#home" aria-label="Back to top"><FiArrowUp/></a>
+    </div>}
+  </>;
+}

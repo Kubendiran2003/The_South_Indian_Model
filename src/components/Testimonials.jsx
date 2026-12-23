@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { motion, useInView, AnimatePresence } from 'framer-motion';
+import { motion, useReducedMotion, useInView, AnimatePresence } from 'framer-motion';
 import { FiChevronLeft, FiChevronRight, FiStar } from 'react-icons/fi';
 import siteConfig from '../data/siteConfig';
 
@@ -40,17 +40,19 @@ const Testimonials = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
+  const visible = useInView(sectionRef);
+  const reduced = useReducedMotion();
   const testimonials = siteConfig.testimonials;
 
   useEffect(() => {
-    if (!isAutoPlaying) return;
+    if (reduced || !visible || !isAutoPlaying) return;
 
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % testimonials.length);
     }, 5000);
 
     return () => clearInterval(timer);
-  }, [isAutoPlaying, testimonials.length]);
+  }, [reduced, visible, isAutoPlaying, testimonials.length]);
 
   const goToPrevious = () => {
     setIsAutoPlaying(false);
@@ -88,14 +90,14 @@ const Testimonials = () => {
         >
           {/* Navigation Buttons */}
           <button
-            onClick={goToPrevious}
-            className="absolute left-2 md:left-0 top-1/2 -translate-y-1/2 md:-translate-x-12 z-10 w-12 h-12 rounded-full bg-ivory-200 hover:bg-gold-400 text-maroon-600 hover:text-white transition-all duration-300 flex items-center justify-center shadow-lg"
+            aria-label="Previous testimonial" onClick={goToPrevious}
+            className="absolute left-2 md:left-0 bottom-0 md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:-translate-x-12 z-10 w-12 h-12 rounded-full bg-ivory-200 hover:bg-gold-400 text-maroon-600 hover:text-white transition-all duration-300 flex items-center justify-center shadow-lg"
           >
             <FiChevronLeft size={24} />
           </button>
           <button
-            onClick={goToNext}
-            className="absolute right-2 md:right-0 top-1/2 -translate-y-1/2 md:translate-x-12 z-10 w-12 h-12 rounded-full bg-ivory-200 hover:bg-gold-400 text-maroon-600 hover:text-white transition-all duration-300 flex items-center justify-center shadow-lg"
+            aria-label="Next testimonial" onClick={goToNext}
+            className="absolute right-2 md:right-0 bottom-0 md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:translate-x-12 z-10 w-12 h-12 rounded-full bg-ivory-200 hover:bg-gold-400 text-maroon-600 hover:text-white transition-all duration-300 flex items-center justify-center shadow-lg"
           >
             <FiChevronRight size={24} />
           </button>
@@ -119,10 +121,10 @@ const Testimonials = () => {
           </div>
 
           {/* Dots Indicator */}
-          <div className="flex justify-center gap-2 mt-8">
+          <div className="flex justify-center gap-2 mt-8 py-5">
             {testimonials.map((_, index) => (
               <button
-                key={index}
+                key={index} aria-label={'Testimonial ' + (index + 1)}
                 onClick={() => {
                   setIsAutoPlaying(false);
                   setCurrentIndex(index);

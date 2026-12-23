@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
-import { FiPhone, FiMail, FiMessageCircle } from 'react-icons/fi';
-import { FaWhatsapp, FaInstagram, FaYoutube } from 'react-icons/fa';
+import { FiPhone, FiMail } from 'react-icons/fi';
+import { FaWhatsapp, FaInstagram } from 'react-icons/fa';
 import siteConfig from '../data/siteConfig';
 
 const Contact = () => {

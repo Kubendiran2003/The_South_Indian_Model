@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { 
   FiHeart, 
@@ -24,42 +24,15 @@ const iconMap = {
 };
 
 const ServiceCard = ({ service, index, listInView }) => {
-  const cardRef = useRef(null);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const [hovering, setHovering] = useState(false);
-
-  const handleMouseMove = (e) => {
-    if (cardRef.current) {
-      const rect = cardRef.current.getBoundingClientRect();
-      setMousePos({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top
-      });
-    }
-  };
-
   const IconComponent = iconMap[service.icon] || FiBriefcase;
 
   return (
     <motion.div
-      ref={cardRef}
-      onMouseMove={handleMouseMove}
-      onMouseEnter={() => setHovering(true)}
-      onMouseLeave={() => setHovering(false)}
       initial={{ opacity: 0, y: 40 }}
       animate={listInView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.8, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
       className="group relative overflow-hidden glass-card p-8 h-full hover-lift border border-white/20 flex flex-col justify-between"
     >
-      {/* Spotlight highlight */}
-      <div
-        className="absolute inset-0 pointer-events-none transition-opacity duration-300"
-        style={{
-          opacity: hovering ? 1 : 0,
-          background: `radial-gradient(220px circle at ${mousePos.x}px ${mousePos.y}px, rgba(212, 175, 55, 0.15), transparent 80%)`,
-        }}
-      />
-
       {/* Gold Accent top border */}
       <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-gold-400 to-gold-300 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
 
@@ -81,17 +54,11 @@ const ServiceCard = ({ service, index, listInView }) => {
 
         {/* CTA */}
         <div className="mt-6 pt-4 border-t border-ivory-300/60">
-          <button
-            onClick={() => {
-              const element = document.getElementById('booking');
-              if (element) {
-                element.scrollIntoView({ behavior: 'smooth' });
-              }
-            }}
+          <a href="#booking"
             className="text-sm font-semibold text-gold-500 hover:text-gold-600 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             Inquire Now &rarr;
-          </button>
+          </a>
         </div>
       </div>
     </motion.div>

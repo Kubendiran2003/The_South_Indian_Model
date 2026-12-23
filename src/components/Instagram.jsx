@@ -3,12 +3,12 @@ import { motion, useInView } from 'framer-motion';
 import { FiInstagram } from 'react-icons/fi';
 import siteConfig from '../data/siteConfig';
 
-import imgBridalElegance from '../assets/portfolio-bridal-elegance.jpg';
-import imgGoldenSaree from '../assets/portfolio-golden-saree.jpg';
-import imgTempleJewelry from '../assets/portfolio-temple-jewelry.jpg';
-import imgClassicTraditional from '../assets/portfolio-classic-traditional.jpg';
-import imgModernFusion from '../assets/portfolio-modern-fusion.jpg';
-import imgRoyalBridal from '../assets/portfolio-royal-bridal.jpg';
+import imgBridalElegance from '../assets/portfolio-bridal-elegance.webp';
+import imgGoldenSaree from '../assets/portfolio-golden-saree.webp';
+import imgTempleJewelry from '../assets/portfolio-temple-jewelry.webp';
+import imgClassicTraditional from '../assets/portfolio-classic-traditional.webp';
+import imgModernFusion from '../assets/portfolio-modern-fusion.webp';
+import imgRoyalBridal from '../assets/portfolio-royal-bridal.webp';
 
 const instagramPosts = [
   {
