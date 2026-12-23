@@ -1,3 +1,4 @@
+import { services } from '../data/studio'
 import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { 
@@ -23,7 +24,7 @@ const iconMap = {
   FiBriefcase: FiBriefcase
 };
 
-const ServiceCard = ({ service, index, listInView }) => {
+const ServiceCard = ({ service, index, listInView, onSelect }) => {
   const IconComponent = iconMap[service.icon] || FiBriefcase;
 
   return (
@@ -54,7 +55,7 @@ const ServiceCard = ({ service, index, listInView }) => {
 
         {/* CTA */}
         <div className="mt-6 pt-4 border-t border-ivory-300/60">
-          <a href="#booking"
+          <a href="#booking" onClick={() => onSelect(services[index])}
             className="text-sm font-semibold text-gold-500 hover:text-gold-600 transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             Inquire Now &rarr;
@@ -65,7 +66,7 @@ const ServiceCard = ({ service, index, listInView }) => {
   );
 };
 
-const Services = () => {
+const Services = ({ onSelect }) => {
   const sectionRef = useRef(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
@@ -94,7 +95,7 @@ const Services = () => {
         {/* Services Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {servicesData.map((service, index) => (
-            <ServiceCard key={service.id} service={service} index={index} listInView={isInView} />
+            <ServiceCard onSelect={onSelect} key={service.id} service={service} index={index} listInView={isInView} />
           ))}
         </div>
       </div>

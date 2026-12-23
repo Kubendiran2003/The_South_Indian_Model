@@ -1,342 +1,130 @@
-import { useState, useRef } from 'react';
-import { motion, useInView, AnimatePresence } from 'framer-motion';
-import { FiSend, FiCheck, FiAlertCircle, FiLoader } from 'react-icons/fi';
+import { useState } from 'react'
+import { FiArrowRight, FiCheckCircle, FiRefreshCw } from 'react-icons/fi'
+import { FaWhatsapp } from 'react-icons/fa'
+import { api, track, whatsapp } from '../api'
+import { prettyDate, services } from '../data/studio'
+import Calendar from './Calendar'
 
-const requestTypes = [
-  'Bridal Shoot',
-  'Saree Shoot',
-  'Jewelry Promotion',
-  'Brand Collaboration',
-  'Sponsorship',
-  'Event Appearance',
-  'Influencer Campaign',
-  'General Inquiry',
-  'Other'
-];
+const budgets = ['Free Collaboration', 'Under ₹3,000', '₹3,000 – ₹5,000', '₹5,000 – ₹10,000', '₹10,000 – ₹15,000', 'Above ₹15,000']
 
-const BookingForm = () => {
-  const sectionRef = useRef(null);
-  const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
+export default function BookingForm({ service, setService, unavailable, onRefresh, looks }) {
+  const [step, setStep] = useState(0)
+  const [flexible, setFlexible] = useState(true)
+  const [date, setDate] = useState('')
+  const [details, setDetails] = useState({})
+  const [include, setInclude] = useState(true)
+  const [receipt, setReceipt] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const fields = { ...details, service, date, looks: include ? looks : '' }
+  const summary = [service, prettyDate(date), fields.location, fields.company, fields.budget, fields.message,
+    fields.looks && 'Looks: ' + fields.looks].filter(Boolean).join(' · ')
+  const chat = receipt ? 'Hi Prabavathi, I am following up on request ' + receipt.id + '. ' + receipt.summary
+    : 'Hi Prabavathi, I would like to enquire about ' + summary
+  const conflict = date && unavailable?.includes(date)
 
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    mobile: '',
-    company: '',
-    requestType: '',
-    budget: '',
-    preferredDate: '',
-    message: ''
-  });
-
-  const [status, setStatus] = useState({ type: '', message: '' });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setStatus({ type: '', message: '' });
-
-    try {
-      const response = await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        setStatus({
-          type: 'success',
-          message: 'Thank you. Your request has been successfully submitted. We will contact you shortly.'
-        });
-        setFormData({
-          fullName: '',
-          email: '',
-          mobile: '',
-          company: '',
-          requestType: '',
-          budget: '',
-          preferredDate: '',
-          message: ''
-        });
-      } else {
-        throw new Error(result.error || 'Failed to send message');
-      }
-    } catch (error) {
-      setStatus({
-        type: 'error',
-        message: error.message || 'Unable to submit request. Please try again.'
-      });
-    } finally {
-      setIsSubmitting(false);
+  function update(e) {
+    setDetails({ ...details, [e.target.name]: e.target.value })
+  }
+  function go(next) {
+    setError('')
+    setStep(next)
+    document.querySelector('#booking').scrollIntoView()
+  }
+  async function refresh() {
+    try { onRefresh(await api()) } catch { setError('Calendar unavailable. Please try WhatsApp.') }
+  }
+  async function submit(e) {
+    e.preventDefault()
+    if (busy) return
+    if (step === 1 && (!details.name?.trim() || !details.message?.trim() ||
+      !/^\+?[\d ()-]+$/.test(details.mobile) || !/^\d{7,15}$/.test(details.mobile.replace(/\D/g, '')))) {
+      return setError('Enter your name, a valid phone number and your project description.')
     }
-  };
+    if (step < 2) return go(step + 1)
+    setBusy(true)
+    setError('')
+    try {
+      const { id } = await api('book', fields)
+      setReceipt({ id, summary })
+      setDetails({})
+      setDate('')
+      setFlexible(true)
+      go(0)
+    } catch (err) {
+      if (err.status === 409) {
+        setDate('')
+        go(0)
+        await refresh()
+      }
+      setError(err.message)
+    } finally { setBusy(false) }
+  }
+  const link = <a href={whatsapp(chat)} className="chat-link" onClick={() => track('whatsapp')}
+    target="_blank" rel="noreferrer"><FaWhatsapp size={20}/> {receipt ? 'Follow up on WhatsApp' : 'Enquire on WhatsApp'}</a>
 
-  const inputClasses = "input-field";
-  const selectClasses = "select-field";
-  const labelClasses = "block text-sm font-semibold text-maroon-600 mb-2";
-
-  return (
-    <section id="booking" className="section-padding bg-ivory-100 relative">
-      <div className="absolute inset-0 bg-grid-pattern opacity-60 pointer-events-none" />
-
-      <div ref={sectionRef} className="container-padding max-w-7xl mx-auto relative z-10">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-16"
-        >
-          <span className="text-label">Booking & Collaboration</span>
-          <h2 className="heading-section mt-4">
-            Let's Work <span className="text-gradient">Together</span>
-          </h2>
-          <div className="gold-divider mt-6" />
-          <p className="text-body max-w-2xl mx-auto mt-6">
-            Submit your inquiry for bridal shoots, brand collaborations, sponsorships, or any modeling opportunities.
-          </p>
-        </motion.div>
-
-        <div className="grid lg:grid-cols-2 gap-12 items-start">
-          {/* Form */}
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.8, delay: 0.2 }}
-          >
-            <form 
-              onSubmit={handleSubmit} 
-              className="glass-card p-5 md:p-10 space-y-6 relative overflow-hidden border border-white/20 shadow-luxury"
-            >
-
-              {/* Name & Email */}
-              <div className="grid md:grid-cols-2 gap-6 relative z-20">
-                <div>
-                  <label htmlFor="fullName" className={labelClasses}>Full Name *</label>
-                  <input
-                    type="text"
-                    id="fullName" name="fullName"
-                    value={formData.fullName}
-                    onChange={handleChange}
-                    required
-                    placeholder="Your full name"
-                    className={inputClasses}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="email" className={labelClasses}>Email Address *</label>
-                  <input
-                    type="email"
-                    id="email" name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                    placeholder="your@email.com"
-                    className={inputClasses}
-                  />
-                </div>
-              </div>
-
-              {/* Mobile & Company */}
-              <div className="grid md:grid-cols-2 gap-6 relative z-20">
-                <div>
-                  <label htmlFor="mobile" className={labelClasses}>Mobile Number *</label>
-                  <input
-                    type="tel"
-                    id="mobile" name="mobile"
-                    value={formData.mobile}
-                    onChange={handleChange}
-                    required
-                    placeholder="+91 98765 43210"
-                    className={inputClasses}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="company" className={labelClasses}>Company / Brand Name</label>
-                  <input
-                    type="text"
-                    id="company" name="company"
-                    value={formData.company}
-                    onChange={handleChange}
-                    placeholder="Optional"
-                    className={inputClasses}
-                  />
-                </div>
-              </div>
-
-              {/* Request Type & Budget */}
-              <div className="grid md:grid-cols-2 gap-6 relative z-20">
-                <div>
-                  <label htmlFor="requestType" className={labelClasses}>Request Type *</label>
-                  <select
-                    id="requestType" name="requestType"
-                    value={formData.requestType}
-                    onChange={handleChange}
-                    required
-                    className={selectClasses}
-                  >
-                    <option value="">Select request type</option>
-                    {requestTypes.map(type => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="budget" className={labelClasses}>Budget Range</label>
-                  <select
-                    id="budget" name="budget"
-                    value={formData.budget}
-                    onChange={handleChange}
-                    className={selectClasses}
-                  >
-                    <option value="">Select budget range</option>
-                    <option value="Free Collaboration">Free Collaboration</option>
-                    <option value="Under INR 3,000">Under INR 3,000</option>
-                    <option value="INR 3,000 - 5,000">INR 3,000 - 5,000</option>
-                    <option value="INR 5,000 - 10,000">INR 5,000 - 10,000</option>
-                    <option value="INR 10,000 - 15,000">INR 10,000 - 15,000</option>
-                    <option value="Above INR 15,000">Above INR 15,000</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Preferred Date */}
-              <div className="relative z-20">
-                <label htmlFor="preferredDate" className={labelClasses}>Preferred Date</label>
-                <input
-                  type="date"
-                  id="preferredDate" name="preferredDate"
-                  value={formData.preferredDate}
-                  onChange={handleChange}
-                  className={inputClasses}
-                />
-              </div>
-
-              {/* Message */}
-              <div className="relative z-20">
-                <label htmlFor="message" className={labelClasses}>Message *</label>
-                <textarea
-                  id="message" name="message"
-                  value={formData.message}
-                  onChange={handleChange}
-                  required
-                  rows={4}
-                  placeholder="Tell us about your project, requirements, and expectations..."
-                  className={`${inputClasses} resize-none`}
-                />
-              </div>
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className={`w-full btn-primary flex items-center justify-center gap-3 relative z-20 cursor-pointer ${
-                  isSubmitting ? 'opacity-70 cursor-not-allowed' : ''
-                }`}
-              >
-                {isSubmitting ? (
-                  <>
-                    <FiLoader className="animate-spin" />
-                    Sending...
-                  </>
-                ) : (
-                  <>
-                    <FiSend />
-                    Send Inquiry
-                  </>
-                )}
-              </button>
-
-              {/* Status Messages */}
-              <AnimatePresence>
-                {status.message && (
-                  <motion.div role="status"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className={`p-4 rounded-lg flex items-start gap-3 relative z-20 ${
-                      status.type === 'success'
-                        ? 'bg-green-50 text-green-700 border border-green-200'
-                        : 'bg-red-50 text-red-700 border border-red-200'
-                    }`}
-                  >
-                    {status.type === 'success' ? (
-                      <FiCheck className="text-green-600 mt-0.5" />
-                    ) : (
-                      <FiAlertCircle className="text-red-600 mt-0.5" />
-                    )}
-                    <span className="text-sm font-semibold">{status.message}</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </form>
-          </motion.div>
-
-          {/* Info Panel */}
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="space-y-8"
-          >
-            <div 
-              className="glass-card-dark p-8 relative overflow-hidden border border-gold-400/20 shadow-luxury"
-            >
-
-              <h3 className="font-display text-2xl text-white mb-6 relative z-20">
-                What to Expect
-              </h3>
-              <ul className="space-y-4 text-ivory-200 relative z-20 font-light">
-                <li className="flex items-center gap-3">
-                  <span className="w-2 h-2 rounded-full bg-gold-400" />
-                  Quick response within 24-48 hours
-                </li>
-                <li className="flex items-center gap-3">
-                  <span className="w-2 h-2 rounded-full bg-gold-400" />
-                  Personalized consultation for your project
-                </li>
-                <li className="flex items-center gap-3">
-                  <span className="w-2 h-2 rounded-full bg-gold-400" />
-                  Transparent pricing with no hidden costs
-                </li>
-                <li className="flex items-center gap-3">
-                  <span className="w-2 h-2 rounded-full bg-gold-400" />
-                  Professional approach from start to finish
-                </li>
-              </ul>
-            </div>
-
-            <div 
-              className="glass-card p-8 relative overflow-hidden border border-white/20 shadow-luxury"
-            >
-
-              <h3 className="font-display text-xl text-maroon-600 mb-5 relative z-20">
-                Popular Services
-              </h3>
-              <div className="flex flex-wrap gap-2.5 relative z-20">
-                {['Bridal Shoot', 'Jewelry Promotion', 'Brand Collaboration', 'Saree Modeling'].map(service => (
-                  <span
-                    key={service}
-                    className="px-4.5 py-1.5 bg-ivory-200 hover:bg-gold-400 hover:text-white transition-colors duration-300 text-maroon-600 text-sm rounded-full font-medium"
-                  >
-                    {service}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        </div>
+  return <section id="booking" className="section-padding bg-ivory-100">
+    <div className="container-padding max-w-6xl mx-auto">
+      <div className="text-center mb-10">
+        <span className="text-label">Booking & collaboration</span>
+        <h2 className="heading-section mt-4">Let’s work <span className="text-gradient">together</span></h2>
       </div>
-    </section>
-  );
-};
-
-export default BookingForm;
+      {receipt ? <div className="panel text-center max-w-xl mx-auto space-y-5" role="status">
+        <FiCheckCircle className="mx-auto" size={36}/><h3>Request received</h3>
+        <strong>Reference {receipt.id}</strong>
+        <p>Save this reference for follow-up. Your shoot is pending confirmation.</p>
+        {link}<button className="block mx-auto underline" onClick={() => setReceipt(null)}>New inquiry</button>
+      </div> :
+      <form onSubmit={submit} className="studio-form">
+        <aside>
+          <span className="text-xs tracking-widest uppercase">Step {step + 1} of 3</span>
+          <h3>{['Plan your shoot', 'Your details', 'Review request'][step]}</h3>
+          <p>{service}</p><p>{prettyDate(date)}</p>
+          <hr className="my-5 opacity-30"/>
+          <p>A request keeps the date open. We’ll contact you to confirm the shoot.</p>
+          {link}
+        </aside>
+        <div className="panel">
+          <div key={step} className="fields">
+            {step === 0 && <>
+              <label>Service<select value={service} onChange={e => setService(e.target.value)}>
+                {services.map(s => <option key={s}>{s}</option>)}
+              </select></label>
+              <div className="flex justify-between items-center"><strong>Preferred date</strong>
+                <button type="button" aria-label="Refresh availability" onClick={refresh}><FiRefreshCw/></button>
+              </div>
+              {unavailable ? <Calendar unavailable={unavailable} value={date} onSelect={day => { setDate(day); setFlexible(false) }}/> :
+                <p>{unavailable === null ? 'Calendar unavailable. Refresh or use WhatsApp.' : 'Loading calendar…'}</p>}
+              <label className="choice"><input type="checkbox" checked={flexible} onChange={e => { setFlexible(e.target.checked); setDate('') }}/> My date is flexible</label>
+              {looks && <label className="choice"><input type="checkbox" checked={include} onChange={() => setInclude(!include)}/> Include favourites · {looks}</label>}
+            </>}
+            {step === 1 && <>
+              {[
+                ['name','Full name','text',100], ['email','Email address','email',254], ['mobile','Mobile number','tel',22],
+                ['location','Shoot location','text',120], ['company','Company or brand','text',120]
+              ].map(([name, label, type, maxLength], i) => <label key={name}>{label}{i < 3 && ' *'}
+                <input type={type} name={name} maxLength={maxLength} required={i < 3} value={details[name] || ''} onChange={update}/>
+              </label>)}
+              <label>Budget<select name="budget" value={details.budget || ''} onChange={update}>
+                <option value="">To be discussed</option>{budgets.map(b => <option key={b}>{b}</option>)}
+              </select></label>
+              <label>Project description *<textarea name="message" rows="3" required maxLength="1500" value={details.message || ''} onChange={update}/></label>
+            </>}
+            {step === 2 && <>
+              <h3>{details.name}</h3><p>{details.email} · {details.mobile}</p>
+              <p>{summary}</p>
+              <p className="text-sm">We store your details to manage this request and contact you about it.</p>
+            </>}
+          </div>
+          {(error || conflict) && <p role="alert" className="my-4 font-semibold">{error || 'Date no longer available. Please choose another.'}</p>}
+          <div className="flex items-center gap-4 mt-6">
+            {step > 0 && <button type="button" disabled={busy} onClick={() => go(step - 1)}>Back</button>}
+            <button className="primary ml-auto" disabled={busy || !!conflict || !unavailable || (!date && !flexible)} type="submit">
+              {busy ? 'Sending…' : ['Continue', 'Review', 'Send request'][step]} <FiArrowRight/>
+            </button>
+          </div>
+        </div>
+      </form>}
+    </div>
+  </section>
+}

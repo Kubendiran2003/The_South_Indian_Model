@@ -3,7 +3,7 @@ import { motion, useInView } from 'framer-motion';
 import { FiPlay } from 'react-icons/fi';
 import videoData from '../data/videoData';
 
-const Reels = ({ onPlay }) => {
+const Reels = ({ onPlay, uploads }) => {
   const sectionRef = useRef(null);
   const isInView = useInView(sectionRef, { once: true });
 
@@ -27,7 +27,7 @@ const Reels = ({ onPlay }) => {
         </motion.div>
 
         <div className="grid sm:grid-cols-2 gap-8 max-w-3xl mx-auto">
-          {videoData.map(video => (
+          {[...uploads, ...videoData].map(video => (
             <button key={video.id} onClick={() => onPlay(video)}
               className="group relative rounded-lg overflow-hidden aspect-[3/4] text-left text-white">
               <img src={video.thumbnail} loading="lazy" alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />

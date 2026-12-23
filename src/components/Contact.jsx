@@ -1,3 +1,4 @@
+import { track } from '../api'
 import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { FiPhone, FiMail } from 'react-icons/fi';
@@ -87,6 +88,7 @@ const Contact = () => {
               </div>
               <a
                 href={item.href}
+                onClick={() => { if (item.label === "WhatsApp") track("whatsapp") }}
                 target={item.href.startsWith('https') ? '_blank' : undefined}
                 rel={item.href.startsWith('https') ? 'noopener noreferrer' : undefined}
                 className={`${item.buttonClass} inline-block text-xs py-2.5 px-4 w-full`}
