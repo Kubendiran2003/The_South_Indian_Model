@@ -1,8 +1,7 @@
-import { track } from '../api'
 import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
-import { FiPhone, FiMail } from 'react-icons/fi';
-import { FaWhatsapp, FaInstagram } from 'react-icons/fa';
+import { FiMail } from 'react-icons/fi';
+import { FaInstagram } from 'react-icons/fa';
 import siteConfig from '../data/siteConfig';
 
 const Contact = () => {
@@ -10,26 +9,6 @@ const Contact = () => {
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
   const contactItems = [
-    {
-      icon: FiPhone,
-      label: "Mobile",
-      value: siteConfig.contact.mobile,
-      href: `tel:${siteConfig.contact.mobile}`,
-      buttonText: "Call Now",
-      buttonClass: "btn-secondary",
-      iconColor: "text-gold-500",
-      bgColor: "bg-gold-400/10"
-    },
-    {
-      icon: FaWhatsapp,
-      label: "WhatsApp",
-      value: siteConfig.contact.whatsapp,
-      href: `https://wa.me/${siteConfig.contact.whatsapp.replace(/\D/g, '')}`,
-      buttonText: "Message on WhatsApp",
-      buttonClass: "btn-secondary",
-      iconColor: "text-gold-500",
-      bgColor: "bg-gold-400/10"
-    },
     {
       icon: FiMail,
       label: "Email",
@@ -70,7 +49,7 @@ const Contact = () => {
         </motion.div>
 
         {/* Contact Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-6 mb-12">
           {contactItems.map((item, index) => (
             <motion.div
               key={item.label}
@@ -88,7 +67,6 @@ const Contact = () => {
               </div>
               <a
                 href={item.href}
-                onClick={() => { if (item.label === "WhatsApp") track("whatsapp") }}
                 target={item.href.startsWith('https') ? '_blank' : undefined}
                 rel={item.href.startsWith('https') ? 'noopener noreferrer' : undefined}
                 className={`${item.buttonClass} inline-block text-xs py-2.5 px-4 w-full`}

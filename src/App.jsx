@@ -60,7 +60,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="progress" />
-      <Navbar looks={looks} hasReels={!!reels.length} />
+      <Navbar hasReels={!!reels.length} />
       <main className="relative overflow-hidden">
         <Hero onPlay={play} photos={photos} reel={reels[0]} />
         <About />

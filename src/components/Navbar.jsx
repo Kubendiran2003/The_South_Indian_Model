@@ -1,13 +1,11 @@
-import { track, whatsapp } from '../api'
 import { useEffect, useState } from 'react';
 import { FiCalendar, FiMenu, FiArrowUpRight, FiArrowUp } from 'react-icons/fi';
-import { FaWhatsapp } from 'react-icons/fa';
 import siteConfig from '../data/siteConfig';
 import Overlay from './Overlay';
 
 const sections = ['Home', 'About', 'Portfolio', 'Reels', 'Services', 'Testimonials', 'Contact'];
 
-export default function Navbar({ looks, hasReels }) {
+export default function Navbar({ hasReels }) {
   const [active, setActive] = useState('home');
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -59,9 +57,6 @@ export default function Navbar({ looks, hasReels }) {
     </Overlay>}
     {scrolled && !['home', 'booking'].includes(active) && <div className="floating">
       <a className="circle" href="#booking" aria-label="Request a shoot"><FiCalendar/></a>
-      <a className="circle" onClick={() => track('whatsapp')}
-        href={whatsapp('Hi Prabavathi, I would like to discuss a shoot.' + (looks ? ' My favourite looks are ' + looks : ''))}
-        aria-label="Chat on WhatsApp" target="_blank" rel="noreferrer"><FaWhatsapp size={22}/></a>
       <a className="circle" href="#home" aria-label="Back to top"><FiArrowUp/></a>
     </div>}
   </>;
