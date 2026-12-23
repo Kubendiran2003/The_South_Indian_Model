@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { FiArrowRight, FiCheckCircle, FiRefreshCw } from 'react-icons/fi'
-import { FaWhatsapp } from 'react-icons/fa'
-import { api, track, whatsapp } from '../api'
-import { prettyDate, services } from '../data/studio'
+import { api } from '../api'
+import { prettyDate, services, mobileDigits, validEmail } from '../data/studio'
 import Calendar from './Calendar'
 
 const budgets = ['Free Collaboration', 'Under ₹3,000', '₹3,000 – ₹5,000', '₹5,000 – ₹10,000', '₹10,000 – ₹15,000', 'Above ₹15,000']
@@ -19,12 +18,10 @@ export default function BookingForm({ service, setService, unavailable, blocked,
   const fields = { ...details, service, date, looks: include ? looks : '' }
   const summary = [service, prettyDate(date), fields.location, fields.company, fields.budget, fields.message,
     fields.looks && 'Looks: ' + fields.looks].filter(Boolean).join(' · ')
-  const chat = receipt ? 'Hi Prabavathi, I am following up on request ' + receipt.id + '. ' + receipt.summary
-    : 'Hi Prabavathi, I would like to enquire about ' + summary
   const conflict = date && unavailable?.includes(date)
 
   function update(e) {
-    setDetails({ ...details, [e.target.name]: e.target.value })
+    setDetails({ ...details, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   }
   function go(next) {
     setError('')
@@ -32,21 +29,21 @@ export default function BookingForm({ service, setService, unavailable, blocked,
     document.querySelector('#booking').scrollIntoView()
   }
   async function refresh() {
-    try { onRefresh(await api()) } catch { setError('Calendar unavailable. Please try WhatsApp.') }
+    try { onRefresh(await api()) } catch { setError('Calendar unavailable. Please refresh or try again later.') }
   }
   async function submit(e) {
     e.preventDefault()
     if (busy) return
     if (step === 1 && (!details.name?.trim() || !details.message?.trim() ||
-      !/^\+?[\d ()-]+$/.test(details.mobile) || !/^\d{7,15}$/.test(details.mobile.replace(/\D/g, '')))) {
-      return setError('Enter your name, a valid phone number and your project description.')
+      !validEmail(details.email) || !mobileDigits(details.mobile))) {
+      return setError('Enter your name, email, mobile number and project description. Include the country code for numbers outside India.')
     }
     if (step < 2) return go(step + 1)
     setBusy(true)
     setError('')
     try {
       const { id } = await api('book', fields)
-      setReceipt({ id, summary })
+      setReceipt({ id })
       setDetails({})
       setDate('')
       setFlexible(true)
@@ -60,9 +57,6 @@ export default function BookingForm({ service, setService, unavailable, blocked,
       setError(err.message)
     } finally { setBusy(false) }
   }
-  const link = <a href={whatsapp(chat)} className="chat-link" onClick={() => track('whatsapp')}
-    target="_blank" rel="noreferrer"><FaWhatsapp size={20}/> {receipt ? 'Follow up on WhatsApp' : 'Enquire on WhatsApp'}</a>
-
   return <section id="booking" className="section-padding bg-ivory-100">
     <div className="container-padding max-w-6xl mx-auto">
       <div className="text-center mb-10">
@@ -73,7 +67,7 @@ export default function BookingForm({ service, setService, unavailable, blocked,
         <FiCheckCircle className="mx-auto" size={36}/><h3>Request received</h3>
         <strong>Reference {receipt.id}</strong>
         <p>Save this reference for follow-up. Your shoot is pending confirmation.</p>
-        {link}<button className="block mx-auto underline" onClick={() => setReceipt(null)}>New inquiry</button>
+        <button className="block mx-auto underline" onClick={() => setReceipt(null)}>New inquiry</button>
       </div> :
       <form onSubmit={submit} className="studio-form">
         <aside>
@@ -82,7 +76,6 @@ export default function BookingForm({ service, setService, unavailable, blocked,
           <p>{service}</p><p>{prettyDate(date)}</p>
           <hr className="my-5 opacity-30"/>
           <p>A request keeps the date open. We’ll contact you to confirm the shoot.</p>
-          {link}
         </aside>
         <div className="panel">
           <div key={step} className="fields">
@@ -94,7 +87,7 @@ export default function BookingForm({ service, setService, unavailable, blocked,
                 <button type="button" aria-label="Refresh availability" onClick={refresh}><FiRefreshCw/></button>
               </div>
               {unavailable ? <Calendar blocked={blocked} unavailable={unavailable} value={date} onSelect={day => { setDate(day); setFlexible(false) }}/> :
-                <p>{unavailable === null ? 'Calendar unavailable. Refresh or use WhatsApp.' : 'Loading calendar…'}</p>}
+                <p>{unavailable === null ? 'Calendar unavailable. Please refresh or try again later.' : 'Loading calendar…'}</p>}
               <label className="choice"><input type="checkbox" checked={flexible} onChange={e => { setFlexible(e.target.checked); setDate('') }}/> My date is flexible</label>
               {looks && <label className="choice"><input type="checkbox" checked={include} onChange={() => setInclude(!include)}/> Include favourites · {looks}</label>}
             </>}
@@ -105,6 +98,10 @@ export default function BookingForm({ service, setService, unavailable, blocked,
               ].map(([name, label, type, maxLength], i) => <label key={name}>{label}{i < 3 && ' *'}
                 <input type={type} name={name} maxLength={maxLength} required={i < 3} value={details[name] || ''} onChange={update}/>
               </label>)}
+              <p className="text-xs">Use a 10-digit Indian mobile number or include the international country code with +.</p>
+              <label className="choice"><input type="checkbox" name="whatsappConsent" checked={!!details.whatsappConsent} onChange={update}/>
+                I’d like booking updates on WhatsApp at this number.
+              </label>
               <label>Budget<select name="budget" value={details.budget || ''} onChange={update}>
                 <option value="">To be discussed</option>{budgets.map(b => <option key={b}>{b}</option>)}
               </select></label>
@@ -113,6 +110,7 @@ export default function BookingForm({ service, setService, unavailable, blocked,
             {step === 2 && <>
               <h3>{details.name}</h3><p>{details.email} · {details.mobile}</p>
               <p>{summary}</p>
+              <p>Updates by email{details.whatsappConsent ? ' and WhatsApp' : ''}. Please check your contact details before sending.</p>
               <p className="text-sm">We store your details to manage this request and contact you about it.</p>
             </>}
           </div>

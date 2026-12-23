@@ -1,4 +1,4 @@
-const escapeHtml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+export const escapeHtml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 
 export function bookingEmail(booking) {
@@ -6,7 +6,7 @@ export function bookingEmail(booking) {
     ['Client Name', booking.name], ['Email Address', booking.email], ['Phone / Mobile', booking.mobile],
     ['Company', booking.company], ['Inquiry Type', booking.service], ['Budget Range', booking.budget],
     ['Preferred Date', booking.date || 'Flexible'], ['Shoot Location', booking.location],
-    ['Favourite Looks', booking.looks], ['Reference', booking.id], ['Status', booking.status]
+    ['Favourite Looks', booking.looks], ['WhatsApp updates', booking.whatsappConsent ? 'Opted in' : 'Not requested'], ['Reference', booking.id], ['Status', booking.status]
   ].filter(([label, value]) => label !== 'Favourite Looks' || value)
   const subject = '✨ New Booking Inquiry: ' + booking.service + ' - ' + booking.name.replace(/[\r\n]/g, ' ')
   const text = rows.map(([label,value]) => label + ': ' + (value || 'Not provided')).join('\n') +

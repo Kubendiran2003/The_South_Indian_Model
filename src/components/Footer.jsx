@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
-import { FiPhone, FiMail, FiHeart } from 'react-icons/fi';
+import { FiCalendar, FiHeart } from 'react-icons/fi';
 import { FaInstagram, FaYoutube } from 'react-icons/fa';
 import siteConfig from '../data/siteConfig';
 
@@ -63,19 +63,8 @@ const Footer = ({ hasReels }) => {
           >
             <h4 className="font-display text-lg text-gold-400 mb-6">Contact</h4>
             <div className="space-y-4">
-              <a
-                href={`tel:${siteConfig.contact.mobile}`}
-                className="flex items-center gap-3 text-ivory-200 hover:text-gold-400 transition-colors text-sm"
-              >
-                <FiPhone size={16} />
-                {siteConfig.contact.mobile}
-              </a>
-              <a
-                href={`mailto:${siteConfig.contact.email}`}
-                className="flex items-center gap-3 text-ivory-200 hover:text-gold-400 transition-colors text-sm"
-              >
-                <FiMail size={16} />
-                {siteConfig.contact.email}
+              <a href="#booking" className="flex gap-3 items-center text-ivory-200 hover:text-gold-400 text-sm">
+                <FiCalendar size={16}/> Request a shoot
               </a>
               <p className="text-ivory-200 text-sm">Available for bookings worldwide</p>
             </div>
