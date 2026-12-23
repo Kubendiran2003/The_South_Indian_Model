@@ -1,5 +1,4 @@
 import { endpoint } from './data/studio'
-import siteConfig from './data/siteConfig'
 
 export async function api(action, fields = {}, file) {
   const response = await fetch(endpoint + (file ? '?' + new URLSearchParams(fields) : ''), action ? {
@@ -13,7 +12,4 @@ export async function api(action, fields = {}, file) {
 
 export const track = (event, id) => {
   if (navigator.doNotTrack !== '1') api('track', { event, id }).catch(() => {})
-}
-export function whatsapp(text) {
-  return 'https://wa.me/' + siteConfig.contact.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(text)
 }

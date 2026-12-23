@@ -350,12 +350,11 @@ button { cursor: pointer; }
   max-width: 100%; min-width: 0; font: 400 16px var(--font-body); color: #421020;
 }
 .panel input::file-selector-button { margin-right: 10px; text-decoration: underline; cursor: pointer; }
-.primary, .chat-link, .admin nav button, .tag {
+.primary, .admin nav button, .tag {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 22px;
   border-radius: 30px; color: white; background: #68091a; font-weight: 600; font-size: 14px; transition: .2s;
 }
-.chat-link { margin-top: 22px; color: #390414; background: #f6d297; }
-.primary:hover, .chat-link:hover { filter: brightness(1.08); box-shadow: var(--shadow-luxury); }
+.primary:hover { filter: brightness(1.08); box-shadow: var(--shadow-luxury); }
 button:disabled { cursor: default; opacity: .55; }
 .calendar { border: 1px solid #e9dfd3; padding: 14px; border-radius: 14px; }
 .calendar button { display: grid; place-items: center; height: 42px; min-width: 32px; border-radius: 24px; }
