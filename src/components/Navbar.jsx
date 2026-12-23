@@ -1,12 +1,13 @@
+import { track, whatsapp } from '../api'
 import { useEffect, useState } from 'react';
-import { FiMenu, FiArrowUpRight, FiArrowUp } from 'react-icons/fi';
+import { FiCalendar, FiMenu, FiArrowUpRight, FiArrowUp } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 import siteConfig from '../data/siteConfig';
 import Overlay from './Overlay';
 
 const sections = ['Home', 'About', 'Portfolio', 'Reels', 'Services', 'Testimonials', 'Contact'];
 
-export default function Navbar() {
+export default function Navbar({ looks, hasReels }) {
   const [active, setActive] = useState('home');
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -33,9 +34,9 @@ export default function Navbar() {
       window.removeEventListener('resize', observeSections);
       window.removeEventListener('scroll', onScroll);
     };
-  }, []);
+  }, [hasReels]);
 
-  const links = sections.map(label => (
+  const links = sections.filter(label => hasReels || label !== 'Reels').map(label => (
     <a href={'#' + label.toLowerCase()} key={label} onClick={() => setOpen(false)}
       aria-current={active === label.toLowerCase() ? 'location' : undefined}>{label}</a>
   ));
@@ -56,8 +57,11 @@ export default function Navbar() {
     {open && <Overlay title="Navigation" onClose={() => setOpen(false)}>
       <nav className="menu-links">{links}<a href="#booking" onClick={() => setOpen(false)}>Book Now</a></nav>
     </Overlay>}
-    {scrolled && active !== 'home' && <div className="floating">
-      <a className="circle" href={'https://wa.me/' + siteConfig.contact.whatsapp.replace(/\D/g, '')} aria-label="Chat on WhatsApp" target="_blank" rel="noreferrer"><FaWhatsapp size={22}/></a>
+    {scrolled && !['home', 'booking'].includes(active) && <div className="floating">
+      <a className="circle" href="#booking" aria-label="Request a shoot"><FiCalendar/></a>
+      <a className="circle" onClick={() => track('whatsapp')}
+        href={whatsapp('Hi Prabavathi, I would like to discuss a shoot.' + (looks ? ' My favourite looks are ' + looks : ''))}
+        aria-label="Chat on WhatsApp" target="_blank" rel="noreferrer"><FaWhatsapp size={22}/></a>
       <a className="circle" href="#home" aria-label="Back to top"><FiArrowUp/></a>
     </div>}
   </>;

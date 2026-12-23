@@ -6,7 +6,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   globalIgnores(['dist']),
-  { files: ['netlify/functions/**/*.js', 'vite.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['server/*.js', 'netlify/functions/**/*.js', 'vite.config.js'], languageOptions: { globals: globals.node } },
   {
     files: ['**/*.{js,jsx}'],
     extends: [
