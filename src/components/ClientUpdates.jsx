@@ -1,3 +1,4 @@
+import siteConfig from '../data/siteConfig'
 import { useState } from 'react'
 import { FiMail, FiLock } from 'react-icons/fi'
 import { FaWhatsapp } from 'react-icons/fa'
@@ -11,8 +12,8 @@ export function ReplyContact({ data, run }) {
   }}>
     <FiLock size={24}/>
     <h3>Private reply details</h3>
-    <p>Clients see these details in booking updates only. Your sign-in inbox stays separate.</p>
-    <label>Reply email<input required name="email" type="email" autoComplete="email" defaultValue={contact?.email}/></label>
+    <p>Your mobile number is shared only in booking updates. The public email stays on the website. Your sign-in inbox stays separate.</p>
+    <label>Reply email<input required name="email" type="email" autoComplete="email" defaultValue={contact?.email || siteConfig.contact.email}/></label>
     <label>Mobile number<input required name="phone" type="tel" autoComplete="tel" defaultValue={contact?.phone}/></label>
     <button className="primary">Save private details</button>
     <p className="text-sm">Email · {automatic.email ? 'Automatic via Resend' : 'Open a draft in your email app and press Send.'}</p>
