@@ -29,7 +29,7 @@ export async function handle(request, { store, ip, mail }) {
     if (request.method === 'GET') {
       if (params.has('file')) return await serve(store, params.get('file'), request.headers.get('range'))
       const calendar = await read(store, 'calendar') || emptyCalendar
-      return json({ unavailable: busyDates(calendar), media: await read(store, 'media') || [] })
+      return json({ unavailable: busyDates(calendar), blocked: calendar.blocked, media: await read(store, 'media') || [] })
     }
     check(request.method === 'POST' && request.headers.get('x-studio') === '1' &&
       (!request.headers.get('origin') || request.headers.get('origin') === url.origin), 'Invalid request.', 403)

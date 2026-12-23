@@ -3,48 +3,7 @@ import { motion, useInView } from 'framer-motion';
 import { FiInstagram } from 'react-icons/fi';
 import siteConfig from '../data/siteConfig';
 
-import imgBridalElegance from '../assets/portfolio-bridal-elegance.webp';
-import imgGoldenSaree from '../assets/portfolio-golden-saree.webp';
-import imgTempleJewelry from '../assets/portfolio-temple-jewelry.webp';
-import imgClassicTraditional from '../assets/portfolio-classic-traditional.webp';
-import imgModernFusion from '../assets/portfolio-modern-fusion.webp';
-import imgRoyalBridal from '../assets/portfolio-royal-bridal.webp';
-
-const instagramPosts = [
-  {
-    id: 1,
-    image: imgBridalElegance,
-    likes: "2.4k"
-  },
-  {
-    id: 2,
-    image: imgGoldenSaree,
-    likes: "1.8k"
-  },
-  {
-    id: 3,
-    image: imgTempleJewelry,
-    likes: "3.2k"
-  },
-  {
-    id: 4,
-    image: imgClassicTraditional,
-    likes: "2.1k"
-  },
-  {
-    id: 5,
-    image: imgModernFusion,
-    likes: "4.5k"
-  },
-  {
-    id: 6,
-    image: imgRoyalBridal,
-    likes: "3.8k"
-  }
-];
-
-
-const Instagram = () => {
+const Instagram = ({ posts }) => {
   const sectionRef = useRef(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
@@ -70,20 +29,20 @@ const Instagram = () => {
 
         {/* Instagram Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {instagramPosts.map((post, index) => (
+          {posts.map((post, index) => (
             <motion.a
               key={post.id}
-              href={siteConfig.contact.instagram}
+              href={post.link || siteConfig.contact.instagram}
               target="_blank"
               rel="noopener noreferrer"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={isInView ? { opacity: 1, scale: 1 } : {}}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
+              transition={{ duration: 0.5, delay: Math.min(index, 5) * 0.1 }}
               className="group relative overflow-hidden rounded-lg aspect-square hover-lift"
             >
               <img
                 src={post.image}
-                alt="Instagram post"
+                alt={post.title}
                 loading="lazy"
                 decoding="async"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
@@ -93,7 +52,7 @@ const Instagram = () => {
               <div className="absolute inset-0 bg-maroon-600/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                 <div className="text-center">
                   <FiInstagram className="text-white text-3xl mb-2 mx-auto" />
-                  <span className="text-white text-sm">{post.likes}</span>
+                  <span className="text-white text-sm">{post.title}</span>
                 </div>
               </div>
             </motion.a>

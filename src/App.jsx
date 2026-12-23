@@ -12,7 +12,7 @@ import Instagram from './components/Instagram'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
 import Overlay from './components/Overlay'
-import portfolio from './data/portfolioData'
+import { library } from './data/library'
 import { api, track } from './api'
 import { services } from './data/studio'
 
@@ -28,14 +28,13 @@ export default function App() {
     return []
   })
   const counted = useRef(false)
-  const media = content?.media || []
-  const photos = [...media.filter(m => !m.video), ...portfolio]
+  const { gallery: photos, instagram, reels } = library(content?.media)
   const looks = photos.filter(photo => saved.includes(photo.id)).map(p => p.title).join(', ').slice(0, 500)
 
   useEffect(() => {
     let active = true
     const refresh = () => api().then(data => { if (active) setContent(data) }).catch(() => {
-      if (active) setContent({ unavailable: null, media: [] })
+      if (active) setContent(current => current || { unavailable: null, media: [] })
     })
     refresh()
     window.addEventListener('focus', refresh)
@@ -61,20 +60,20 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="progress" />
-      <Navbar looks={looks} />
+      <Navbar looks={looks} hasReels={!!reels.length} />
       <main className="relative overflow-hidden">
-        <Hero onPlay={play} />
+        <Hero onPlay={play} photos={photos} reel={reels[0]} />
         <About />
         <Portfolio photos={photos} saved={saved} toggle={toggle} />
-        <Reels onPlay={play} uploads={media.filter(m => m.video)} />
+        {reels.length > 0 && <Reels onPlay={play} videos={reels} />}
         <Services onSelect={setService}/>
         <BookingForm looks={looks} service={service} setService={setService}
-          unavailable={content?.unavailable} onRefresh={setContent}/>
+          blocked={content?.blocked} unavailable={content?.unavailable} onRefresh={setContent}/>
         <Testimonials />
         <Contact />
-        <Instagram />
+        <Instagram posts={instagram} />
       </main>
-      <Footer />
+      <Footer hasReels={!!reels.length} />
       {video && <Overlay title={video.title} onClose={() => setVideo(null)}>
         <video src={video.video} poster={video.thumbnail} aria-label={video.title}
           className="max-h-[80dvh] max-w-[94vw] rounded-lg" playsInline controls autoPlay />

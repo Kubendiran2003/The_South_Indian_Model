@@ -1,3 +1,4 @@
+import { bookingEmail } from './email.js'
 import { randomUUID } from 'node:crypto'
 import { services, statuses, today } from '../src/data/studio.js'
 import { change, check } from './store.js'
@@ -39,8 +40,7 @@ export async function book(store, fields, mail) {
     calendar.bookings.unshift(booking)
   })
   try {
-    await mail('Booking request ' + booking.id, Object.entries(booking).filter(([, value]) => value)
-      .map(([key, value]) => key + ': ' + value).join('\n'))
+    await mail(...bookingEmail(booking))
   } catch {
     // A saved inquiry must never be resubmitted because email delivery failed.
     console.warn('Booking notification failed', booking.id)

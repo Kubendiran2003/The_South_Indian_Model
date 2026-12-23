@@ -7,7 +7,7 @@ import Calendar from './Calendar'
 
 const budgets = ['Free Collaboration', 'Under ₹3,000', '₹3,000 – ₹5,000', '₹5,000 – ₹10,000', '₹10,000 – ₹15,000', 'Above ₹15,000']
 
-export default function BookingForm({ service, setService, unavailable, onRefresh, looks }) {
+export default function BookingForm({ service, setService, unavailable, blocked, onRefresh, looks }) {
   const [step, setStep] = useState(0)
   const [flexible, setFlexible] = useState(true)
   const [date, setDate] = useState('')
@@ -93,7 +93,7 @@ export default function BookingForm({ service, setService, unavailable, onRefres
               <div className="flex justify-between items-center"><strong>Preferred date</strong>
                 <button type="button" aria-label="Refresh availability" onClick={refresh}><FiRefreshCw/></button>
               </div>
-              {unavailable ? <Calendar unavailable={unavailable} value={date} onSelect={day => { setDate(day); setFlexible(false) }}/> :
+              {unavailable ? <Calendar blocked={blocked} unavailable={unavailable} value={date} onSelect={day => { setDate(day); setFlexible(false) }}/> :
                 <p>{unavailable === null ? 'Calendar unavailable. Refresh or use WhatsApp.' : 'Loading calendar…'}</p>}
               <label className="choice"><input type="checkbox" checked={flexible} onChange={e => { setFlexible(e.target.checked); setDate('') }}/> My date is flexible</label>
               {looks && <label className="choice"><input type="checkbox" checked={include} onChange={() => setInclude(!include)}/> Include favourites · {looks}</label>}

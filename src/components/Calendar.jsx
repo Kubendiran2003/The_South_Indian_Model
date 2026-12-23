@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 import { today } from '../data/studio'
 
-export default function Calendar({ unavailable, value, onSelect }) {
+export default function Calendar({ unavailable, blocked = [], value, onSelect }) {
   const now = today()
   const [offset, setOffset] = useState(0)
   const month = new Date(now.slice(0, 7) + '-01T00:00:00Z')
@@ -18,11 +18,20 @@ export default function Calendar({ unavailable, value, onSelect }) {
       {['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => <small key={d}>{d}</small>)}
       {Array.from({ length: days }, (_, i) => {
         const day = month.toISOString().slice(0, 8) + String(i + 1).padStart(2, '0')
-        return <button key={day} type="button" style={{ gridColumn: i ? undefined : month.getUTCDay() + 1 }}
-          aria-label={day} disabled={!unavailable || day < now || unavailable.includes(day)}
-          aria-pressed={day === value} onClick={() => onSelect(day)}>{i + 1}</button>
+        const status = day < now ? 'Past' : blocked.includes(day) ? 'Blocked'
+          : unavailable.includes(day) ? 'Booked' : 'Available'
+        return <span key={day} className="day" data-status={status}
+          style={{ gridColumn: i ? undefined : month.getUTCDay() + 1 }}>
+          <button type="button" aria-label={day + ' · ' + status} disabled={status !== 'Available'}
+            aria-pressed={day === value && status === 'Available'} onClick={() => onSelect(day)}>{i + 1}</button>
+          <span className="date-tip" aria-hidden="true">{status}</span>
+        </span>
       })}
     </div>
-    <p className="text-xs mt-4">India time · Crossed dates are unavailable</p>
+    <div className="date-key">
+      {['Available','Booked','Blocked','Past'].map(status =>
+        <span data-status={status} key={status}>{status}</span>)}
+    </div>
+    <p className="text-xs mt-3">India time · Select a green date</p>
   </div>
 }

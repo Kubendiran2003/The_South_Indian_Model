@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { FiArrowRight, FiLock, FiLogOut, FiRefreshCw, FiTrash2 } from 'react-icons/fi'
 import { api } from '../api'
 import { prettyDate, statuses, today } from '../data/studio'
-import portfolio, { categories } from '../data/portfolioData'
+import { library } from '../data/library'
+import Media from './Media'
 import Calendar from './Calendar'
 import { uploadMedia } from '../upload'
 
@@ -52,7 +53,7 @@ function Schedule({ data, run }) {
   const blocked = data.blocked.filter(d => d >= today()).sort()
   return <div className="grid md:grid-cols-2 gap-5">
     <div className="panel space-y-5"><h3>Block a day</h3>
-      <Calendar value={date} onSelect={select} unavailable={[...blocked, ...bookings.map(b => b.date)]}/>
+      <Calendar blocked={blocked} value={date} onSelect={select} unavailable={[...blocked, ...bookings.map(b => b.date)]}/>
       <button className="primary" disabled={!date} onClick={async () => {
         if (await run('block', { date })) select('')
       }}>Block {date && prettyDate(date)}</button>
@@ -67,45 +68,10 @@ function Schedule({ data, run }) {
   </div>
 }
 
-function Media({ media, run }) {
-  const [category, setCategory] = useState('bridal')
-  return <div className="space-y-6">
-    <form className="panel fields" onSubmit={async e => {
-      e.preventDefault()
-      const form = e.currentTarget
-      if (await run('upload', new FormData(form))) {
-        form.reset()
-        setCategory('bridal')
-      }
-    }}>
-      <h3>Publish a new look</h3>
-      <label>Collection<select name="category" value={category} onChange={e => setCategory(e.target.value)}>
-        {categories.slice(1).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-        <option value="reel">Reels</option>
-      </select></label>
-      <label>Title<input name="title" required maxLength="70"/></label>
-      <label>{category === 'reel' ? 'Cover photo' : 'Photo'}<input name="photo" type="file" accept="image/png,image/jpeg,image/webp" required/></label>
-      {category === 'reel' && <label>Video (MP4 up to 15 MB)<input type="file" name="video" accept="video/mp4" required/></label>}
-      <button className="primary">Publish to website</button>
-    </form>
-    <h3>Uploaded media</h3>
-    {!media.length && <p>Your new uploads will appear here.</p>}
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      {media.map(item => <div key={item.id}>
-        <img className="aspect-[3/4] w-full rounded-xl object-cover" loading="lazy" src={item.thumbnail} alt={item.title}/>
-        <p className="my-2">{item.title}</p>
-        <button className="underline" onClick={() => {
-          if (window.confirm('Remove this upload from the website?')) run('removeMedia', { id: item.id })
-        }}>Remove</button>
-      </div>)}
-    </div>
-  </div>
-}
-
 function Analytics({ data }) {
   const rows = Object.entries(data.stats).filter(([key]) => Date.parse(today()) - Date.parse(key) < 30 * 86400000).map(([,r]) => r)
   const total = key => rows.reduce((sum,row) => sum + (row[key] || 0), 0)
-  const popular = [...portfolio,...data.media.filter(m => !m.video)].map(item => ({
+  const popular = library(data.media).gallery.map(item => ({
     ...item, count: rows.reduce((n,row) => n + (row.photos[item.id] || 0), 0)
   })).filter(item => item.count).sort((a,b) => b.count - a.count).slice(0,5)
   return <div className="space-y-5">
@@ -192,7 +158,7 @@ export default function Admin() {
         <h1 className="font-display text-5xl mb-6">Studio overview</h1>
         <div className="metrics">
           {['Requested','Confirmed'].map(s => <div key={s}>{s}<strong>{data.bookings.filter(b => b.status === s).length}</strong></div>)}
-          <div>Uploads<strong>{data.media.length}</strong></div>
+          <div>Media items<strong>{Object.values(library(data.media)).flat().length}</strong></div>
         </div>
         <nav className="flex flex-wrap my-7 gap-2">
           {['Bookings','Availability','Media','Analytics'].map(t => <button key={t} aria-pressed={tab === t} onClick={() => {setTab(t); notify('')}}>{t}</button>)}

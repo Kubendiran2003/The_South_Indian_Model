@@ -17,7 +17,7 @@ async function setup(t) {
   const inbox = []
   const request = (action, fields = {}, cookie = '') => handle(new Request('https://site.test/', action ? {
     method: 'POST', body: JSON.stringify({ action, ...fields }), headers: { cookie, 'x-studio': '1' }
-  } : {}), { store, ip: 'local', mail: async (subject, text) => inbox.push({ subject, text }) })
+  } : {}), { store, ip: 'local', mail: async (subject, text, html) => inbox.push({ subject, text, html }) })
   const login = async () => {
     assert.equal((await request('requestCode')).status, 200)
     const code = inbox.at(-1).text.match(/\d{8}/)[0]
@@ -69,10 +69,10 @@ test('shared requests, competing confirmations, cancellation, blocking and publi
   assert.ok(first.id && second.id && first.id !== second.id)
   assert.ok(inbox[1].text.includes(first.id))
   const publicData = async () => (await request()).json()
-  assert.deepEqual(await publicData(), { unavailable:[], media:[] })
+  assert.deepEqual(await publicData(), { unavailable:[], blocked:[], media:[] })
   const results = await Promise.all([first,second].map(({ id }) => admin('status', { date, id, status:'Confirmed' })))
   assert.deepEqual(results.map(r => r.status).sort(), [200,409])
-  assert.deepEqual(await publicData(), { unavailable:[date], media:[] })
+  assert.deepEqual(await publicData(), { unavailable:[date], blocked:[], media:[] })
   assert.equal((await request('book',fields)).status, 409)
   assert.equal((await admin('block',{ date })).status, 409)
   const { bookings } = await (await admin('dashboard')).json()
@@ -82,6 +82,7 @@ test('shared requests, competing confirmations, cancellation, blocking and publi
   await admin('deleteBooking',{ id })
   assert.equal((await admin('block',{ date })).status, 200)
   assert.equal((await request('book',fields)).status, 409)
+  assert.deepEqual(await publicData(), { unavailable:[date], blocked:[date], media:[] })
   await admin('unblock',{ date })
   assert.equal((await request('book',fields)).status, 200)
   assert.equal((await request('book',{...fields,date:'2099-02-31'})).status, 400)
@@ -96,5 +97,37 @@ test('analytics expose aggregate counts only to the admin', async t => {
   const [day] = Object.values((await (await admin('dashboard')).json()).stats)
   assert.equal(day.photos[2], 2)
   assert.equal(day.views, 2)
-  assert.deepEqual(await (await request()).json(), { unavailable:[], media:[] })
+  assert.deepEqual(await (await request()).json(), { unavailable:[], blocked:[], media:[] })
+})
+
+test('booking email includes styled details, HTML escaping and a plain text alternative', async t => {
+  const { request, inbox } = await setup(t)
+  const body = { name: 'R & D', service: 'Saree Shoot', mobile: '9000000000', email: 'studio@example.com',
+    message: '<img src=x>\nSecond line', location: 'Chennai', looks: 'Bridal Elegance' }
+  const result = await (await request('book', body)).json()
+  const [message] = inbox
+  assert.equal(message.subject, '✨ New Booking Inquiry: Saree Shoot - R & D')
+  assert.match(message.html, /R &amp; D/)
+  assert.match(message.html, /&lt;img src=x&gt;<br>Second line/)
+  assert.match(message.html, /<table/)
+  assert.ok(message.html.includes(result.id))
+  assert.ok(message.text.includes(body.message))
+})
+
+test('original photo, Instagram and reel edits are independent and deletions persist', async t => {
+  const { request, login } = await setup(t)
+  const { admin } = await login()
+  for (const [editId, category] of [[1,'bridal'], ['instagram-1','instagram'], ['reel-1','reel']]) {
+    const edit = { editId, category, title: 'Updated ' + category }
+    assert.equal((await admin('publish', edit)).status, 200)
+    assert.equal((await admin('publish', { ...edit, category: category === 'reel' ? 'instagram' : 'reel' })).status, 400)
+  }
+  const records = async () => (await (await request()).json()).media
+  assert.equal((await records()).length, 3)
+  assert.equal((await admin('removeMedia', { id: 1 })).status, 200)
+  const media = await records()
+  assert.deepEqual(media.find(m => m.id === 1), { id: 1, deleted: true })
+  assert.equal(media.find(m => m.id === 'instagram-1').title, 'Updated instagram')
+  assert.equal((await admin('publish', { editId:'instagram-1', category:'instagram',
+    title:'Post', link:'https://example.com/post' })).status, 400)
 })

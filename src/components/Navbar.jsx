@@ -7,7 +7,7 @@ import Overlay from './Overlay';
 
 const sections = ['Home', 'About', 'Portfolio', 'Reels', 'Services', 'Testimonials', 'Contact'];
 
-export default function Navbar({ looks }) {
+export default function Navbar({ looks, hasReels }) {
   const [active, setActive] = useState('home');
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -34,9 +34,9 @@ export default function Navbar({ looks }) {
       window.removeEventListener('resize', observeSections);
       window.removeEventListener('scroll', onScroll);
     };
-  }, []);
+  }, [hasReels]);
 
-  const links = sections.map(label => (
+  const links = sections.filter(label => hasReels || label !== 'Reels').map(label => (
     <a href={'#' + label.toLowerCase()} key={label} onClick={() => setOpen(false)}
       aria-current={active === label.toLowerCase() ? 'location' : undefined}>{label}</a>
   ));

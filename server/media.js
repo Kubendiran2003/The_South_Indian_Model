@@ -25,43 +25,99 @@ export async function upload(store, request, params) {
   return { id }
 }
 
-export async function publish(store, { title, category, id, thumbnail, size }) {
-  check(typeof title === 'string' && title.trim() && title.length <= 70, 'A title is required.')
-  check(['bridal', 'saree', 'jewelry', 'traditional', 'modern', 'reel'].includes(category), 'Invalid collection.')
-  check([id, thumbnail].every(key => /^[a-f0-9-]{36}$/.test(key)), 'Invalid upload.')
-  const item = { id, title: title.trim(), category, thumbnail: url(thumbnail) }
-  check(await store.getMetadata(thumbnail), 'Missing cover.')
-  if (category === 'reel') {
-    check(Number.isInteger(size) && size > 0 && size <= maxVideo, 'Invalid video size.')
-    for (let i = 0; i < Math.ceil(size / chunkSize); i++) {
-      check(await store.getMetadata(id + '-' + i), 'Missing video chunk.')
-    }
-    item.size = size
-    item.video = url(id)
-  } else {
-    check(await store.getMetadata(id), 'Missing photo.')
-    Object.assign(item, { image: item.thumbnail, large: url(id), description: item.title })
+const isUpload = key => typeof key === 'string' && /^[0-9a-f-]{36}$/.test(key)
+function originalType(id) {
+  if (Number.isInteger(id) && id >= 1 && id <= 12) return 'gallery'
+  if (typeof id !== "string") return
+  if (/^instagram-[1-6]$/.test(id)) return 'instagram'
+  if (/^reel-[12]$/.test(id)) return 'reel'
+}
+const typeOf = category => ['instagram', 'reel'].includes(category) ? category : 'gallery'
+
+function assetKeys(item) {
+  const keys = new Set()
+  for (const src of [item?.thumbnail, item?.large, item?.video]) {
+    if (!src?.startsWith(url(''))) continue
+    const key = src.slice(url('').length)
+    if (!isUpload(key)) continue
+    if (src === item.video) {
+      for (let i = 0; i < Math.ceil(item.size / chunkSize); i++) keys.add(key + '-' + i)
+    } else keys.add(key)
   }
-  await change(store, 'media', [], items => {
-    check(!items.some(m => m.id === id), 'Already published.')
-    items.unshift(item)
+  return keys
+}
+
+async function cleanUp(store, previous) {
+  if (!previous) return
+  const unused = assetKeys(previous)
+  for (const item of await read(store, 'media') || []) {
+    for (const key of assetKeys(item)) unused.delete(key)
+  }
+  await Promise.all([...unused].map(key => store.delete(key)))
+}
+
+export async function publish(store, { title, category, id, thumbnail, size, editId, link = '' }) {
+  check(typeof title === 'string' && title.trim() && title.length <= 70, 'A title is required.')
+  check(['bridal', 'saree', 'jewelry', 'traditional', 'modern', 'reel', 'instagram'].includes(category), 'Invalid collection.')
+  const type = typeOf(category)
+  const editing = editId !== undefined
+  const patch = { category, title: title.trim() }
+  if (type === 'instagram') {
+    check(typeof link === 'string' && link.length <= 500 &&
+      (!link || /^https:\/\/(www\.)?instagram\.com\/[^\s]+$/i.test(link)), 'Use a link from instagram.com.')
+    patch.link = link
+  }
+  if (!editing || thumbnail) {
+    check(isUpload(thumbnail) && await store.getMetadata(thumbnail), 'Missing cover.')
+    patch.thumbnail = url(thumbnail)
+    if (type !== 'reel') patch.image = patch.thumbnail
+  }
+  if (!editing || id) {
+    check(isUpload(id), 'Missing upload.')
+    if (type === 'reel') {
+      check(Number.isInteger(size) && size > 0 && size <= maxVideo, 'Invalid video size.')
+      for (let i = 0; i < Math.ceil(size / chunkSize); i++) {
+        check(await store.getMetadata(id + '-' + i), 'Missing video chunk.')
+      }
+      Object.assign(patch, { size, video: url(id), duration: '' })
+    } else {
+      check(thumbnail && await store.getMetadata(id), 'Missing photo.')
+      patch.large = url(id)
+    }
+  }
+  if (type === 'gallery') patch.description = patch.title
+  const previous = await change(store, 'media', [], items => {
+    const key = editing ? editId : id
+    const index = items.findIndex(m => m.id === key)
+    const old = items[index]
+    if (editing) {
+      check(!old?.deleted && (old || originalType(key)), 'Media no longer available.', 404)
+      check((old ? typeOf(old.category) : originalType(key)) === type, 'Select the same section.')
+    } else check(!old, 'Already published.', 409)
+    const item = { ...old, ...patch, id: key }
+    if (old) items[index] = item
+    else items.unshift(item)
+    return old
   })
+  await cleanUp(store, previous)
 }
 
 export async function removeMedia(store, id) {
-  const item = await change(store, 'media', [], items => {
-    const i = items.findIndex(m => m.id === id)
-    check(i >= 0, 'Media not found.', 404)
-    return items.splice(i, 1)[0]
+  const previous = await change(store, 'media', [], items => {
+    const index = items.findIndex(m => m.id === id)
+    check(index >= 0 || originalType(id), 'Media not found.', 404)
+    const old = index >= 0 ? items.splice(index, 1)[0] : null
+    // Keep a deletion marker for assets bundled with the site.
+    if (originalType(id)) items.push({ id, deleted: true })
+    return old
   })
-  await store.delete(item.thumbnail.split('=')[1])
-  if (!item.video) return store.delete(id)
-  for (let i = 0; i < Math.ceil(item.size / chunkSize); i++) await store.delete(id + '-' + i)
+  await cleanUp(store, previous)
 }
 
 export async function serve(store, id, range) {
   const items = await read(store, 'media') || []
-  const item = items.find(m => m.id === id || m.thumbnail === url(id))
+  check(isUpload(id), 'File not found.', 404)
+  const item = items.find(m => [m.video, m.thumbnail, m.large].includes(url(id)))
   check(item, 'File not found.', 404)
   const headers = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=3600' }
   if (item.video !== url(id)) {

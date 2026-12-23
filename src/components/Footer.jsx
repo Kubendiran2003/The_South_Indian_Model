@@ -14,7 +14,7 @@ const quickLinks = [
   { label: 'Contact', href: '#contact' }
 ];
 
-const Footer = () => {
+const Footer = ({ hasReels }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-50px' });
 
@@ -43,7 +43,7 @@ const Footer = () => {
           >
             <h4 className="font-display text-lg text-gold-400 mb-6">Quick Links</h4>
             <div className="grid grid-cols-2 gap-3">
-              {quickLinks.map((link) => (
+              {quickLinks.filter(link => hasReels || link.href !== "#reels").map((link) => (
                 <a
                   key={link.label}
                   href={link.href}

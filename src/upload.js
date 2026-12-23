@@ -13,24 +13,35 @@ function resize(image, width) {
   }, 'image/webp', 0.84))
 }
 
-export async function uploadMedia(form) {
+export async function uploadMedia({ form, editId }) {
   const category = form.get('category')
   const file = form.get('photo')
   const video = form.get('video')
   if (video && video.size > maxVideo) throw new Error('Choose an MP4 up to 15 MB.')
-  const image = await createImageBitmap(file)
-  const cover = await resize(image, 760)
-  let id
-  if (video) {
+  let id, thumbnail
+  if (file?.size) {
+    const image = await createImageBitmap(file)
+    try {
+      const cover = await resize(image, 760)
+      if (category !== 'reel') {
+        id = category === 'instagram' ? undefined :
+          (await api('upload', { kind: 'photo' }, await resize(image, 1800))).id
+      }
+      thumbnail = (await api('upload', { kind: 'photo' }, cover)).id
+      if (category === 'instagram') id = thumbnail
+    } finally {
+      image.close()
+    }
+  }
+  if (video?.size) {
     for (let i = 0; i * chunkSize < video.size; i++) {
       const result = await api('upload', { kind: 'video', part: i, id: id || '' },
         video.slice(i * chunkSize, (i + 1) * chunkSize))
       id = result.id
     }
-  } else {
-    id = (await api('upload', { kind: 'photo' }, await resize(image, 1800))).id
   }
-  image.close()
-  const thumbnail = (await api('upload', { kind: 'photo' }, cover)).id
-  return api('publish', { category, title: form.get('title'), id, thumbnail, size: video?.size })
+  return api('publish', {
+    category, editId, title: form.get('title'), link: form.get('link')?.trim() || '',
+    id, thumbnail, size: video?.size
+  })
 }
