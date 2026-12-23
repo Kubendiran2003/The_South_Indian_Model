@@ -1,6 +1,6 @@
 import { bookingEmail } from './email.js'
 import { randomUUID } from 'node:crypto'
-import { services, statuses, today } from '../src/data/studio.js'
+import { services, statuses, today, mobileDigits, validEmail } from '../src/data/studio.js'
 import { change, check } from './store.js'
 
 export const emptyCalendar = { bookings: [], blocked: [] }
@@ -32,9 +32,9 @@ export async function book(store, fields, mail) {
     booking[key] = value.trim()
   }
   check(booking.name && booking.message && services.includes(booking.service) &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(booking.email) &&
-    /^\+?[\d ()-]+$/.test(booking.mobile) && /^\d{7,15}$/.test(booking.mobile.replace(/\D/g, '')),
+    validEmail(booking.email) && mobileDigits(booking.mobile),
   'Check your name, contact details and project description.')
+  booking.whatsappConsent = fields.whatsappConsent === true
   await change(store, 'calendar', emptyCalendar, calendar => {
     if (booking.date) ensureOpen(calendar, booking.date)
     calendar.bookings.unshift(booking)
@@ -63,12 +63,17 @@ export function manage(store, { action, date, id, status }) {
         calendar.bookings = calendar.bookings.filter(b => b.id !== id)
       } else {
         check(statuses.includes(status), 'Invalid status.')
-        if (status === 'Confirmed') {
-          if (booking.status === 'Confirmed' && booking.date === date) return
-          ensureOpen(calendar, date)
-          booking.date = date
-        }
+        const previousDate = booking.date
+        const nextDate = ['Requested', 'Confirmed'].includes(status) ? date ?? previousDate : previousDate
+        const changedDate = previousDate !== nextDate
+        if (!changedDate && status === booking.status) return
+        if (status === 'Confirmed' || (changedDate && nextDate)) ensureOpen(calendar, nextDate)
+        booking.date = nextDate
         booking.status = status
+        booking.update = {
+          key: randomUUID(), previousDate, changedDate, at: new Date().toISOString()
+        }
+        return booking
       }
     }
   })

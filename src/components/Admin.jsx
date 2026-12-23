@@ -1,3 +1,5 @@
+import { gmailLink } from '../data/compose'
+import { ClientUpdate, ReplyContact } from './ClientUpdates'
 import { useEffect, useState } from 'react'
 import { FiArrowRight, FiLock, FiLogOut, FiRefreshCw, FiTrash2 } from 'react-icons/fi'
 import { api } from '../api'
@@ -28,21 +30,22 @@ function Inbox({ bookings, run }) {
       <strong>{[b.service,prettyDate(b.date),b.location,b.company,b.budget].filter(Boolean).join(' · ')}</strong>
       <p className="whitespace-pre-wrap">{b.message}</p>
       {b.looks && <p>Favourites · {b.looks}</p>}
-      <p><a className="underline" href={'mailto:' + encodeURIComponent(b.email) + '?subject=' + encodeURIComponent('Shoot request ' + b.id)}>{b.email}</a> · <a href={'tel:' + b.mobile}>{b.mobile}</a></p>
+      <p><a className="underline" target="_blank" rel="noreferrer" href={gmailLink(b.email, 'Shoot request ' + b.id)}>{b.email}</a> · <a href={'tel:' + b.mobile}>{b.mobile}</a></p>
       <form key={b.status + b.date} className="flex flex-wrap items-end gap-3" onSubmit={e => {
         e.preventDefault()
         run('status', { id: b.id, ...Object.fromEntries(new FormData(e.currentTarget)) })
       }}>
-        <label>Confirmation date<input type="date" defaultValue={b.date} name="date"/></label>
+        <label>Shoot date<input type="date" defaultValue={b.date} name="date"/></label>
         <label>Status<select defaultValue={b.status} name="status">
           {statuses.map(s => <option key={s}>{s}</option>)}
         </select></label>
-        <button className="primary">Update</button>
+        <button className="primary">Save update</button>
         {b.status !== 'Confirmed' && <button className="p-3" type="button" aria-label="Delete booking" onClick={() => {
           if (window.confirm('Permanently delete this inquiry?')) run('deleteBooking', { id: b.id })
         }}><FiTrash2/></button>}
       </form>
-      <p className="text-xs">Confirming reserves the selected date. Contact the client separately to share your decision.</p>
+      <p className="text-xs">Confirming reserves the date. Changes prepare a client update with your private contact details. You choose when to send a WhatsApp message.</p>
+      <ClientUpdate key={JSON.stringify([b.update?.key, b.draft?.text])} booking={b}/>
     </article>)}
   </div>
 }
@@ -77,7 +80,7 @@ function Analytics({ data }) {
   return <div className="space-y-5">
     <h3>Last 30 days</h3>
     <div className="metrics">
-      {Object.entries({visits:'Page loads',views:'Photo opens',saves:'Hearts added',reels:'Reel opens',downloads:'PDF clicks',whatsapp:'WhatsApp clicks'}).map(([key,label]) =>
+      {Object.entries({visits:'Page loads',views:'Photo opens',saves:'Hearts added',reels:'Reel opens',downloads:'PDF clicks'}).map(([key,label]) =>
         <div key={key}>{label}<strong>{total(key)}</strong></div>)}
     </div>
     <div className="panel space-y-4"><h3>Most viewed photos</h3>
@@ -121,7 +124,8 @@ export default function Admin() {
         setSent(false)
       } else {
         setData(action === 'verify' ? await api('dashboard') : result)
-        if (!['verify','dashboard'].includes(action)) notify('Changes saved.')
+        if (action === 'status') notify('Booking saved. Check the delivery details on this booking.')
+        else if (!['verify','dashboard'].includes(action)) notify('Changes saved.')
       }
       return true
     } catch (e) {
@@ -161,8 +165,12 @@ export default function Admin() {
           <div>Media items<strong>{Object.values(library(data.media)).flat().length}</strong></div>
         </div>
         <nav className="flex flex-wrap my-7 gap-2">
-          {['Bookings','Availability','Media','Analytics'].map(t => <button key={t} aria-pressed={tab === t} onClick={() => {setTab(t); notify('')}}>{t}</button>)}
+          {['Bookings','Availability','Media','Analytics','Settings'].map(t => <button key={t} aria-pressed={tab === t} onClick={() => {setTab(t); notify('')}}>{t}</button>)}
         </nav>
+        {tab === 'Settings' && <ReplyContact data={data} run={run}/>}
+        {tab === 'Bookings' && !data.contact && <div className="bg-gold-100 rounded-lg p-4 mb-5">
+          <button className="underline font-semibold" onClick={() => setTab('Settings')}>Add private reply details</button> to include your email and mobile in client updates.
+        </div>}
         {tab === 'Bookings' && <Inbox bookings={data.bookings} run={run}/>}
         {tab === 'Availability' && <Schedule data={data} run={run}/>}
         {tab === 'Media' && <Media media={data.media} run={run}/>}

@@ -7,7 +7,7 @@ import { localStore } from './local.js'
 import { handle } from './api.js'
 import { change } from './store.js'
 
-async function setup(t) {
+async function setup(t, delivery) {
   const directory = await mkdtemp(join(tmpdir(), 'studio-'))
   const { store, close } = await localStore(directory)
   t.after(async () => {
@@ -17,7 +17,7 @@ async function setup(t) {
   const inbox = []
   const request = (action, fields = {}, cookie = '') => handle(new Request('https://site.test/', action ? {
     method: 'POST', body: JSON.stringify({ action, ...fields }), headers: { cookie, 'x-studio': '1' }
-  } : {}), { store, ip: 'local', mail: async (subject, text, html) => inbox.push({ subject, text, html }) })
+  } : {}), { store, delivery, ip: 'local', mail: async (subject, text, html) => inbox.push({ subject, text, html }) })
   const login = async () => {
     assert.equal((await request('requestCode')).status, 200)
     const code = inbox.at(-1).text.match(/\d{8}/)[0]
@@ -130,4 +130,57 @@ test('original photo, Instagram and reel edits are independent and deletions per
   assert.equal(media.find(m => m.id === 'instagram-1').title, 'Updated instagram')
   assert.equal((await admin('publish', { editId:'instagram-1', category:'instagram',
     title:'Post', link:'https://example.com/post' })).status, 400)
+})
+
+const client = { name:'Client', email:'client@example.com', mobile:'09876543210', service:'Bridal Shoot', message:'Details' }
+const replies = { phone:'+919000000001', email:'private@example.com' }
+
+test('private details are admin-only and new inquiries require valid client details', async t => {
+  const outgoing = []
+  const { request, login, inbox } = await setup(t, { email: async (...args) => outgoing.push(args) })
+  const { admin } = await login()
+  assert.equal((await request('saveContact', replies)).status, 401)
+  assert.equal((await admin('saveContact', replies)).status, 200)
+  for (const invalid of [{ mobile:'' }, {email:''}, {mobile:'1'}, {email:'a@b.co,c@d.co'}]) {
+    assert.equal((await request('book',{ ...client,...invalid })).status, 400)
+  }
+  const receipt = await (await request('book', { ...client, whatsappConsent:true })).json()
+  assert.deepEqual(Object.keys(receipt),['id'])
+  assert.equal(outgoing.length,0)
+  assert.ok(inbox.at(-1).subject.includes('New Booking Inquiry'))
+  const pending = await (await admin('dashboard')).json()
+  assert.equal(pending.bookings[0].draft, undefined)
+  const change = (status,date) => admin('status',{ id:receipt.id,status,date })
+  const first = await (await change('Confirmed','2099-04-10')).json()
+  assert.equal(first.bookings[0].draft.number, '919876543210')
+  assert.equal(first.bookings[0].update.delivery.email, 'Accepted by provider')
+  await change('Confirmed','2099-04-10')
+  assert.equal(outgoing.length,1)
+  await change('Confirmed','2099-04-11')
+  assert.match(outgoing[1][1].text,/Previous date:.*10.*\nNew date:.*11/)
+  await change('Cancelled')
+  await change('Declined')
+  assert.equal(outgoing.length,4)
+  assert.match(outgoing[2][1].subject,/Cancelled/)
+  assert.match(outgoing[3][1].subject,/Declined/)
+  for (const [booking, message] of outgoing) {
+    assert.equal(booking.email,client.email)
+    assert.ok(message.text.includes(replies.phone))
+    assert.ok(message.text.includes(replies.email))
+  }
+  assert.deepEqual(await (await request()).json(), { unavailable:[],blocked:[],media:[] })
+})
+
+test('a provider failure keeps the booking and offers email only without WhatsApp consent', async t => {
+  const { request, login } = await setup(t,{ email:async () => { throw new Error('Test failure') } })
+  const { admin } = await login()
+  await admin('saveContact',replies)
+  const { id } = await (await request('book',client)).json()
+  const result = await (await admin('status',{ id,status:'Requested',date:'2099-01-10' })).json()
+  const booking = result.bookings[0]
+  assert.equal(booking.date,'2099-01-10')
+  assert.equal(booking.update.delivery.email,'Failed')
+  assert.equal(booking.draft.number,'')
+  assert.ok(booking.draft.text.includes('awaiting confirmation'))
+  assert.deepEqual((await (await request()).json()).unavailable,[])
 })

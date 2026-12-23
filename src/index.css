@@ -422,3 +422,12 @@ button:disabled { cursor: default; opacity: .55; }
   .section-switch button { font-size: 13px; gap: 4px; padding: 9px 5px; }
   .section-switch svg { display: none; }
 }
+
+.draft-editor.panel {
+  display: grid; gap: 16px; width: min(92vw, 620px); padding: clamp(18px, 4vw, 32px);
+  max-height: calc(100dvh - 146px); overflow-y: auto; overscroll-behavior: contain;
+  background: #fffdfa; color: #540513;
+}
+.draft-editor > * { min-width: 0; }
+.draft-editor textarea { height: clamp(160px, 34dvh, 340px); resize: vertical; }
+.draft-editor .tag { padding: 6px 12px; font-size: 12px; }

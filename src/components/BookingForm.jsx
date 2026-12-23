@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { FiArrowRight, FiCheckCircle, FiRefreshCw } from 'react-icons/fi'
 import { api } from '../api'
-import { prettyDate, services } from '../data/studio'
+import { prettyDate, services, mobileDigits, validEmail } from '../data/studio'
 import Calendar from './Calendar'
 
 const budgets = ['Free Collaboration', 'Under ₹3,000', '₹3,000 – ₹5,000', '₹5,000 – ₹10,000', '₹10,000 – ₹15,000', 'Above ₹15,000']
@@ -21,7 +21,7 @@ export default function BookingForm({ service, setService, unavailable, blocked,
   const conflict = date && unavailable?.includes(date)
 
   function update(e) {
-    setDetails({ ...details, [e.target.name]: e.target.value })
+    setDetails({ ...details, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   }
   function go(next) {
     setError('')
@@ -35,8 +35,8 @@ export default function BookingForm({ service, setService, unavailable, blocked,
     e.preventDefault()
     if (busy) return
     if (step === 1 && (!details.name?.trim() || !details.message?.trim() ||
-      !/^\+?[\d ()-]+$/.test(details.mobile) || !/^\d{7,15}$/.test(details.mobile.replace(/\D/g, '')))) {
-      return setError('Enter your name, a valid phone number and your project description.')
+      !validEmail(details.email) || !mobileDigits(details.mobile))) {
+      return setError('Enter your name, email, mobile number and project description. Include the country code for numbers outside India.')
     }
     if (step < 2) return go(step + 1)
     setBusy(true)
@@ -98,6 +98,10 @@ export default function BookingForm({ service, setService, unavailable, blocked,
               ].map(([name, label, type, maxLength], i) => <label key={name}>{label}{i < 3 && ' *'}
                 <input type={type} name={name} maxLength={maxLength} required={i < 3} value={details[name] || ''} onChange={update}/>
               </label>)}
+              <p className="text-xs">Use a 10-digit Indian mobile number or include the international country code with +.</p>
+              <label className="choice"><input type="checkbox" name="whatsappConsent" checked={!!details.whatsappConsent} onChange={update}/>
+                I’d like booking updates on WhatsApp at this number.
+              </label>
               <label>Budget<select name="budget" value={details.budget || ''} onChange={update}>
                 <option value="">To be discussed</option>{budgets.map(b => <option key={b}>{b}</option>)}
               </select></label>
@@ -106,6 +110,7 @@ export default function BookingForm({ service, setService, unavailable, blocked,
             {step === 2 && <>
               <h3>{details.name}</h3><p>{details.email} · {details.mobile}</p>
               <p>{summary}</p>
+              <p>Updates by email{details.whatsappConsent ? ' and WhatsApp' : ''}. Please check your contact details before sending.</p>
               <p className="text-sm">We store your details to manage this request and contact you about it.</p>
             </>}
           </div>
