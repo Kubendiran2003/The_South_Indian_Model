@@ -1,3 +1,4 @@
+import { gmailLink } from '../data/compose'
 import { ClientUpdate, ReplyContact } from './ClientUpdates'
 import { useEffect, useState } from 'react'
 import { FiArrowRight, FiLock, FiLogOut, FiRefreshCw, FiTrash2 } from 'react-icons/fi'
@@ -29,7 +30,7 @@ function Inbox({ bookings, run }) {
       <strong>{[b.service,prettyDate(b.date),b.location,b.company,b.budget].filter(Boolean).join(' · ')}</strong>
       <p className="whitespace-pre-wrap">{b.message}</p>
       {b.looks && <p>Favourites · {b.looks}</p>}
-      <p><a className="underline" href={'mailto:' + encodeURIComponent(b.email) + '?subject=' + encodeURIComponent('Shoot request ' + b.id)}>{b.email}</a> · <a href={'tel:' + b.mobile}>{b.mobile}</a></p>
+      <p><a className="underline" target="_blank" rel="noreferrer" href={gmailLink(b.email, 'Shoot request ' + b.id)}>{b.email}</a> · <a href={'tel:' + b.mobile}>{b.mobile}</a></p>
       <form key={b.status + b.date} className="flex flex-wrap items-end gap-3" onSubmit={e => {
         e.preventDefault()
         run('status', { id: b.id, ...Object.fromEntries(new FormData(e.currentTarget)) })
@@ -43,8 +44,8 @@ function Inbox({ bookings, run }) {
           if (window.confirm('Permanently delete this inquiry?')) run('deleteBooking', { id: b.id })
         }}><FiTrash2/></button>}
       </form>
-      <p className="text-xs">Confirming reserves the date. Changes prepare a client update with your private contact details. Only opted-in clients receive WhatsApp updates.</p>
-      <ClientUpdate key={b.update?.key} booking={b}/>
+      <p className="text-xs">Confirming reserves the date. Changes prepare a client update with your private contact details. You choose when to send a WhatsApp message.</p>
+      <ClientUpdate key={JSON.stringify([b.update?.key, b.draft?.text])} booking={b}/>
     </article>)}
   </div>
 }

@@ -10,8 +10,8 @@ export async function saveContact(store, { phone, email }) {
 
 // Build both drafts only for a saved decision, never as part of the public receipt.
 export function clientMessage(booking, contact) {
-  if (!booking.update || !contact) return null
-  const { id, service, date, status, update } = booking
+  if (!booking.update && booking.status === 'Requested') return null
+  const { id, service, date, status, update = {} } = booking
   const label = update.changedDate ? 'Date changed' : status
   const subject = 'Prabavathi · ' + label + ' · ' + id
   const intro = {
@@ -22,7 +22,7 @@ export function clientMessage(booking, contact) {
   }[status]
   const when = (update.changedDate ? 'Previous date: ' + prettyDate(update.previousDate) + '\nNew date: ' : 'Shoot date: ') + prettyDate(date)
   const text = ['Hello,', intro, service + ' · ' + id, when,
-    'For questions, contact Prabavathi\n' + contact.phone + '\n' + contact.email].join('\n\n')
+    contact ? 'For questions, contact Prabavathi\n' + contact.phone + '\n' + contact.email : 'Thank you,\nPrabavathi'].join('\n\n')
   const html = '<div style="font:16px/1.6 Arial,sans-serif;max-width:540px;margin:auto;padding:24px;background:#fffbf5;color:#42101c">' +
     '<h2 style="color:#6d071a;border-bottom:2px solid #d4af37">Prabavathi · ' + escapeHtml(label) + '</h2>' +
     escapeHtml(text).replaceAll('\n','<br>') + '</div>'
@@ -35,7 +35,7 @@ export async function sendUpdate(store, booking, contact, delivery) {
     email: 'Manual',
     whatsapp: booking.whatsappConsent && mobileDigits(booking.mobile) ? 'Manual' : 'Not opted in'
   }
-  if (message && delivery?.email) {
+  if (message && contact && delivery?.email) {
     try {
       await delivery.email(booking, message, contact)
       result.email = 'Accepted by provider'
