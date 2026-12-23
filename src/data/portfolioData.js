@@ -1,15 +1,27 @@
-import imgBridalElegance from '../assets/portfolio-bridal-elegance.jpg';
-import imgGoldenSaree from '../assets/portfolio-golden-saree.jpg';
-import imgTempleJewelry from '../assets/portfolio-temple-jewelry.jpg';
-import imgClassicTraditional from '../assets/portfolio-classic-traditional.jpg';
-import imgModernFusion from '../assets/portfolio-modern-fusion.jpg';
-import imgRoyalBridal from '../assets/portfolio-royal-bridal.jpg';
-import imgSilkSplendor from '../assets/portfolio-silk-splendor.jpg';
-import imgGoldAdornments from '../assets/portfolio-gold-adornments.jpg';
-import imgHeritageStyle from '../assets/portfolio-heritage-style.jpg';
-import imgContemporaryGrace from '../assets/portfolio-contemporary-grace.jpg';
-import imgBridalPortrait from '../assets/portfolio-bridal-portrait.jpg';
-import imgStatementPieces from '../assets/portfolio-statement-pieces.jpg';
+import imgBridalElegance from '../assets/portfolio-bridal-elegance.webp';
+import imgBridalEleganceLarge from '../assets/portfolio-bridal-elegance-large.webp';
+import imgGoldenSaree from '../assets/portfolio-golden-saree.webp';
+import imgGoldenSareeLarge from '../assets/portfolio-golden-saree-large.webp';
+import imgTempleJewelry from '../assets/portfolio-temple-jewelry.webp';
+import imgTempleJewelryLarge from '../assets/portfolio-temple-jewelry-large.webp';
+import imgClassicTraditional from '../assets/portfolio-classic-traditional.webp';
+import imgClassicTraditionalLarge from '../assets/portfolio-classic-traditional-large.webp';
+import imgModernFusion from '../assets/portfolio-modern-fusion.webp';
+import imgModernFusionLarge from '../assets/portfolio-modern-fusion-large.webp';
+import imgRoyalBridal from '../assets/portfolio-royal-bridal.webp';
+import imgRoyalBridalLarge from '../assets/portfolio-royal-bridal-large.webp';
+import imgSilkSplendor from '../assets/portfolio-silk-splendor.webp';
+import imgSilkSplendorLarge from '../assets/portfolio-silk-splendor-large.webp';
+import imgGoldAdornments from '../assets/portfolio-gold-adornments.webp';
+import imgGoldAdornmentsLarge from '../assets/portfolio-gold-adornments-large.webp';
+import imgHeritageStyle from '../assets/portfolio-heritage-style.webp';
+import imgHeritageStyleLarge from '../assets/portfolio-heritage-style-large.webp';
+import imgContemporaryGrace from '../assets/portfolio-contemporary-grace.webp';
+import imgContemporaryGraceLarge from '../assets/portfolio-contemporary-grace-large.webp';
+import imgBridalPortrait from '../assets/portfolio-bridal-portrait.webp';
+import imgBridalPortraitLarge from '../assets/portfolio-bridal-portrait-large.webp';
+import imgStatementPieces from '../assets/portfolio-statement-pieces.webp';
+import imgStatementPiecesLarge from '../assets/portfolio-statement-pieces-large.webp';
 
 const portfolioData = [
   {
@@ -17,6 +29,7 @@ const portfolioData = [
     title: "Bridal Elegance",
     category: "bridal",
     image: imgBridalElegance,
+    large: imgBridalEleganceLarge,
     description: "Traditional South Indian bridal look"
   },
   {
@@ -24,6 +37,7 @@ const portfolioData = [
     title: "Golden Saree Draping",
     category: "saree",
     image: imgGoldenSaree,
+    large: imgGoldenSareeLarge,
     description: "Elegant Kanjeevaram silk saree"
   },
   {
@@ -31,6 +45,7 @@ const portfolioData = [
     title: "Temple Jewelry",
     category: "jewelry",
     image: imgTempleJewelry,
+    large: imgTempleJewelryLarge,
     description: "Traditional temple jewelry collection"
   },
   {
@@ -38,6 +53,7 @@ const portfolioData = [
     title: "Classic Traditional",
     category: "traditional",
     image: imgClassicTraditional,
+    large: imgClassicTraditionalLarge,
     description: "Timeless traditional beauty"
   },
   {
@@ -45,6 +61,7 @@ const portfolioData = [
     title: "Modern Fusion",
     category: "modern",
     image: imgModernFusion,
+    large: imgModernFusionLarge,
     description: "Contemporary bridal fashion"
   },
   {
@@ -52,6 +69,7 @@ const portfolioData = [
     title: "Royal Bridal",
     category: "bridal",
     image: imgRoyalBridal,
+    large: imgRoyalBridalLarge,
     description: "Majestic bridal ensemble"
   },
   {
@@ -59,6 +77,7 @@ const portfolioData = [
     title: "Silk Splendor",
     category: "saree",
     image: imgSilkSplendor,
+    large: imgSilkSplendorLarge,
     description: "Luxurious silk saree collection"
   },
   {
@@ -66,6 +85,7 @@ const portfolioData = [
     title: "Gold Adornments",
     category: "jewelry",
     image: imgGoldAdornments,
+    large: imgGoldAdornmentsLarge,
     description: "Exquisite gold jewelry showcase"
   },
   {
@@ -73,6 +93,7 @@ const portfolioData = [
     title: "Heritage Style",
     category: "traditional",
     image: imgHeritageStyle,
+    large: imgHeritageStyleLarge,
     description: "Celebrating cultural heritage"
   },
   {
@@ -80,6 +101,7 @@ const portfolioData = [
     title: "Contemporary Grace",
     category: "modern",
     image: imgContemporaryGrace,
+    large: imgContemporaryGraceLarge,
     description: "Modern traditional fusion"
   },
   {
@@ -87,6 +109,7 @@ const portfolioData = [
     title: "Bridal Portrait",
     category: "bridal",
     image: imgBridalPortrait,
+    large: imgBridalPortraitLarge,
     description: "Intimate bridal moments"
   },
   {
@@ -94,6 +117,7 @@ const portfolioData = [
     title: "Statement Pieces",
     category: "jewelry",
     image: imgStatementPieces,
+    large: imgStatementPiecesLarge,
     description: "Bold jewelry statements"
   }
 ];

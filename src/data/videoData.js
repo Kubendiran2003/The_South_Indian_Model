@@ -1,5 +1,5 @@
-import imgBridalElegance from '../assets/portfolio-bridal-elegance.jpg';
-import imgGoldenSaree from '../assets/portfolio-golden-saree.jpg';
+import imgBridalElegance from '../assets/portfolio-bridal-elegance.webp';
+import imgGoldenSaree from '../assets/portfolio-golden-saree.webp';
 
 import vidPrabaReel1 from '../assets/Praba_reel_1.mp4';
 import vidPrabaReel2 from '../assets/Praba_reel_2.mp4';

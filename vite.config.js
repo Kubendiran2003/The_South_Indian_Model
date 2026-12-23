@@ -24,31 +24,11 @@ export default defineConfig(({ mode }) => {
                   req.on('end', resolve);
                 });
                 
-                const parsedBody = JSON.parse(body);
-                
-                // Import the serverless function handler dynamically
-                const { default: handler } = await server.ssrLoadModule('./api/send-email.js');
-                
-                // Mock Vercel response object
-                const resMock = {
-                  status(code) {
-                    res.statusCode = code;
-                    return this;
-                  },
-                  json(data) {
-                    res.setHeader('Content-Type', 'application/json');
-                    res.end(JSON.stringify(data));
-                    return this;
-                  }
-                };
-                
-                // Mock Vercel request object
-                const reqMock = {
-                  method: 'POST',
-                  body: parsedBody
-                };
-                
-                await handler(reqMock, resMock);
+                const { handler } = await server.ssrLoadModule('./netlify/functions/send-email.js');
+                const result = await handler({ httpMethod: req.method, body });
+                res.statusCode = result.statusCode;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(result.body);
               } catch (err) {
                 console.error('Vite API Middleware Error:', err);
                 res.statusCode = 500;

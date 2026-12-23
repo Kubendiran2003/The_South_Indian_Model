@@ -32,28 +32,6 @@ const BookingForm = () => {
   const [status, setStatus] = useState({ type: '', message: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Spotlight references and coordinates
-  const formRef = useRef(null);
-  const info1Ref = useRef(null);
-  const info2Ref = useRef(null);
-
-  const [formMouse, setFormMouse] = useState({ x: 0, y: 0 });
-  const [formHover, setFormHover] = useState(false);
-  const [info1Mouse, setInfo1Mouse] = useState({ x: 0, y: 0 });
-  const [info1Hover, setInfo1Hover] = useState(false);
-  const [info2Mouse, setInfo2Mouse] = useState({ x: 0, y: 0 });
-  const [info2Hover, setInfo2Hover] = useState(false);
-
-  const handleMouseMove = (e, ref, setMouse) => {
-    if (ref.current) {
-      const rect = ref.current.getBoundingClientRect();
-      setMouse({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top
-      });
-    }
-  };
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -135,29 +113,17 @@ const BookingForm = () => {
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             <form 
-              ref={formRef}
-              onMouseMove={(e) => handleMouseMove(e, formRef, setFormMouse)}
-              onMouseEnter={() => setFormHover(true)}
-              onMouseLeave={() => setFormHover(false)}
               onSubmit={handleSubmit} 
-              className="glass-card p-8 md:p-10 space-y-6 relative overflow-hidden border border-white/20 shadow-luxury"
+              className="glass-card p-5 md:p-10 space-y-6 relative overflow-hidden border border-white/20 shadow-luxury"
             >
-              {/* Spotlight Glare */}
-              <div
-                className="absolute inset-0 pointer-events-none transition-opacity duration-300 z-10"
-                style={{
-                  opacity: formHover ? 1 : 0,
-                  background: `radial-gradient(250px circle at ${formMouse.x}px ${formMouse.y}px, rgba(212, 175, 55, 0.15), transparent 80%)`,
-                }}
-              />
 
               {/* Name & Email */}
               <div className="grid md:grid-cols-2 gap-6 relative z-20">
                 <div>
-                  <label className={labelClasses}>Full Name *</label>
+                  <label htmlFor="fullName" className={labelClasses}>Full Name *</label>
                   <input
                     type="text"
-                    name="fullName"
+                    id="fullName" name="fullName"
                     value={formData.fullName}
                     onChange={handleChange}
                     required
@@ -166,10 +132,10 @@ const BookingForm = () => {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>Email Address *</label>
+                  <label htmlFor="email" className={labelClasses}>Email Address *</label>
                   <input
                     type="email"
-                    name="email"
+                    id="email" name="email"
                     value={formData.email}
                     onChange={handleChange}
                     required
@@ -182,10 +148,10 @@ const BookingForm = () => {
               {/* Mobile & Company */}
               <div className="grid md:grid-cols-2 gap-6 relative z-20">
                 <div>
-                  <label className={labelClasses}>Mobile Number *</label>
+                  <label htmlFor="mobile" className={labelClasses}>Mobile Number *</label>
                   <input
                     type="tel"
-                    name="mobile"
+                    id="mobile" name="mobile"
                     value={formData.mobile}
                     onChange={handleChange}
                     required
@@ -194,10 +160,10 @@ const BookingForm = () => {
                   />
                 </div>
                 <div>
-                  <label className={labelClasses}>Company / Brand Name</label>
+                  <label htmlFor="company" className={labelClasses}>Company / Brand Name</label>
                   <input
                     type="text"
-                    name="company"
+                    id="company" name="company"
                     value={formData.company}
                     onChange={handleChange}
                     placeholder="Optional"
@@ -209,9 +175,9 @@ const BookingForm = () => {
               {/* Request Type & Budget */}
               <div className="grid md:grid-cols-2 gap-6 relative z-20">
                 <div>
-                  <label className={labelClasses}>Request Type *</label>
+                  <label htmlFor="requestType" className={labelClasses}>Request Type *</label>
                   <select
-                    name="requestType"
+                    id="requestType" name="requestType"
                     value={formData.requestType}
                     onChange={handleChange}
                     required
@@ -224,9 +190,9 @@ const BookingForm = () => {
                   </select>
                 </div>
                 <div>
-                  <label className={labelClasses}>Budget Range</label>
+                  <label htmlFor="budget" className={labelClasses}>Budget Range</label>
                   <select
-                    name="budget"
+                    id="budget" name="budget"
                     value={formData.budget}
                     onChange={handleChange}
                     className={selectClasses}
@@ -244,10 +210,10 @@ const BookingForm = () => {
 
               {/* Preferred Date */}
               <div className="relative z-20">
-                <label className={labelClasses}>Preferred Date</label>
+                <label htmlFor="preferredDate" className={labelClasses}>Preferred Date</label>
                 <input
                   type="date"
-                  name="preferredDate"
+                  id="preferredDate" name="preferredDate"
                   value={formData.preferredDate}
                   onChange={handleChange}
                   className={inputClasses}
@@ -256,9 +222,9 @@ const BookingForm = () => {
 
               {/* Message */}
               <div className="relative z-20">
-                <label className={labelClasses}>Message *</label>
+                <label htmlFor="message" className={labelClasses}>Message *</label>
                 <textarea
-                  name="message"
+                  id="message" name="message"
                   value={formData.message}
                   onChange={handleChange}
                   required
@@ -292,7 +258,7 @@ const BookingForm = () => {
               {/* Status Messages */}
               <AnimatePresence>
                 {status.message && (
-                  <motion.div
+                  <motion.div role="status"
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
@@ -322,20 +288,8 @@ const BookingForm = () => {
             className="space-y-8"
           >
             <div 
-              ref={info1Ref}
-              onMouseMove={(e) => handleMouseMove(e, info1Ref, setInfo1Mouse)}
-              onMouseEnter={() => setInfo1Hover(true)}
-              onMouseLeave={() => setInfo1Hover(false)}
               className="glass-card-dark p-8 relative overflow-hidden border border-gold-400/20 shadow-luxury"
             >
-              {/* Spotlight glare */}
-              <div
-                className="absolute inset-0 pointer-events-none transition-opacity duration-300 z-10"
-                style={{
-                  opacity: info1Hover ? 1 : 0,
-                  background: `radial-gradient(220px circle at ${info1Mouse.x}px ${info1Mouse.y}px, rgba(212, 175, 55, 0.18), transparent 80%)`,
-                }}
-              />
 
               <h3 className="font-display text-2xl text-white mb-6 relative z-20">
                 What to Expect
@@ -361,20 +315,8 @@ const BookingForm = () => {
             </div>
 
             <div 
-              ref={info2Ref}
-              onMouseMove={(e) => handleMouseMove(e, info2Ref, setInfo2Mouse)}
-              onMouseEnter={() => setInfo2Hover(true)}
-              onMouseLeave={() => setInfo2Hover(false)}
               className="glass-card p-8 relative overflow-hidden border border-white/20 shadow-luxury"
             >
-              {/* Spotlight glare */}
-              <div
-                className="absolute inset-0 pointer-events-none transition-opacity duration-300 z-10"
-                style={{
-                  opacity: info2Hover ? 1 : 0,
-                  background: `radial-gradient(220px circle at ${info2Mouse.x}px ${info2Mouse.y}px, rgba(212, 175, 55, 0.12), transparent 80%)`,
-                }}
-              />
 
               <h3 className="font-display text-xl text-maroon-600 mb-5 relative z-20">
                 Popular Services

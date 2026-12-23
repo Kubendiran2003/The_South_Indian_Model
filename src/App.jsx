@@ -1,4 +1,5 @@
-import { motion, useScroll, useSpring } from 'framer-motion';
+import { useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
@@ -10,30 +11,19 @@ import Testimonials from './components/Testimonials';
 import Instagram from './components/Instagram';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
+import Overlay from './components/Overlay';
 
-function App() {
-  // Scroll Progress Bar
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001
-  });
-
+export default function App() {
+  const [video, setVideo] = useState(null);
   return (
-    <div className="min-h-screen bg-white selection:bg-gold-400 selection:text-white">
-      {/* Scroll Progress Indicator */}
-      <motion.div
-        className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-gold-400 via-gold-300 to-gold-500 origin-left z-[9999]"
-        style={{ scaleX }}
-      />
-
+    <MotionConfig reducedMotion="user">
+      <div className="progress" />
       <Navbar />
       <main className="relative overflow-hidden">
-        <Hero />
+        <Hero onPlay={setVideo} />
         <About />
         <Portfolio />
-        <Reels />
+        <Reels onPlay={setVideo} />
         <Services />
         <BookingForm />
         <Testimonials />
@@ -41,8 +31,10 @@ function App() {
         <Instagram />
       </main>
       <Footer />
-    </div>
+      {video && <Overlay title={video.title} onClose={() => setVideo(null)}>
+        <video src={video.video} poster={video.thumbnail} aria-label={video.title}
+          className="max-h-[80dvh] max-w-[94vw] rounded-lg" playsInline controls autoPlay />
+      </Overlay>}
+    </MotionConfig>
   );
 }
-
-export default App;

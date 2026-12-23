@@ -3,7 +3,7 @@ import { Resend } from 'resend';
 // Initialise Resend with API Key from environment variables
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-export async function handler(event, context) {
+export async function handler(event) {
   // Allow only POST requests
   if (event.httpMethod !== 'POST') {
     return {

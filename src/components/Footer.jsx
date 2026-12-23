@@ -18,16 +18,6 @@ const Footer = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-50px' });
 
-  const scrollToSection = (href) => {
-    const element = document.getElementById(href.replace('#', ''));
-    if (element) {
-      const offset = 80;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - offset;
-      window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-    }
-  };
-
   return (
     <footer ref={ref} className="bg-maroon-600 text-white">
       <div className="container-padding max-w-7xl mx-auto py-16">
@@ -54,13 +44,13 @@ const Footer = () => {
             <h4 className="font-display text-lg text-gold-400 mb-6">Quick Links</h4>
             <div className="grid grid-cols-2 gap-3">
               {quickLinks.map((link) => (
-                <button
+                <a
                   key={link.label}
-                  onClick={() => scrollToSection(link.href)}
+                  href={link.href}
                   className="text-ivory-200 hover:text-gold-400 transition-colors text-sm text-left"
                 >
                   {link.label}
-                </button>
+                </a>
               ))}
             </div>
           </motion.div>
